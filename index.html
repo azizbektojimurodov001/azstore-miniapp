@@ -5,15 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AZSTORE katalog</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header id="top">
   <div class="bar">
     <button id="menu-btn" class="sq" aria-label="Bo'limlar menyusi" aria-controls="drawer">☰</button>
+    <button id="back" class="sq" aria-label="Ortga" hidden>‹</button>
     <div class="ttl"><div id="title">AZSTORE</div><div id="count" class="som"></div></div>
   </div>
   <input id="q" type="search" placeholder="🔍 Kod yoki nom" autocomplete="off" aria-label="Qidiruv">
+  <div id="chips" class="chips" aria-label="Bo'limlar qatori"></div>
   <div id="filters" class="row" hidden>
     <select id="brand" aria-label="Brend"><option value="">Barcha brendlar</option></select>
     <select id="sort" aria-label="Saralash">
@@ -40,7 +42,7 @@
 </nav>
 
 <section id="card" class="sheet" hidden aria-modal="true" role="dialog">
-  <button class="close" data-close aria-label="Yopish">✕</button>
+  <button class="close" data-close>‹ Ortga</button>
   <div id="gal" class="gallery"></div>
   <div id="dots" class="dots"></div>
   <div class="pad">
@@ -58,18 +60,25 @@
 </section>
 
 <section id="cart" class="sheet" hidden aria-modal="true" role="dialog">
-  <button class="close" data-close aria-label="Yopish">✕</button>
+  <button class="close" data-close>‹ Ortga</button>
   <div class="pad">
     <h2>🛒 Savat</h2>
     <div id="cart-list"></div>
     <div id="cart-total" class="total"></div>
-    <button id="checkout" class="primary wide">✅ Rasmiylashtirish</button>
+    <button id="checkout" class="order"><span><b>Buyurtmani rasmiylashtirish</b><small class="sum"></small></span><i aria-hidden="true">➜</i></button>
     <p id="cart-note" class="hint"></p>
   </div>
 </section>
 
-<button id="cart-fab" class="fab" hidden>🛒 Savat (<span id="fab-n">0</span>)</button>
+<section id="dock" class="dock" aria-label="Savat" hidden>
+  <div class="head">
+    <button id="dock-open">🛒 <b>Savat</b> <span id="dock-n"></span></button>
+    <button id="dock-fold" aria-controls="dock-list" aria-expanded="true">Yig'ish ▾</button>
+  </div>
+  <div id="dock-list"></div>
+  <button id="dock-go" class="order"><span><b>Buyurtmani rasmiylashtirish</b><small class="sum"></small></span><i aria-hidden="true">➜</i></button>
+</section>
 <div id="toast" class="toast" hidden></div>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
