@@ -15,6 +15,12 @@ button { cursor: pointer; border: 0; background: none; }
 #q { width: 100%; padding: 9px 12px; border-radius: 10px; border: 0; background: var(--bg2); outline: none; }
 .chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 6px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
+/* Kompyuterda (sichqoncha) surish chizig'i ko'rinsin */
+@media (hover: hover) and (pointer: fine) {
+  .chips { scrollbar-width: thin; cursor: grab; }
+  .chips::-webkit-scrollbar { display: block; height: 6px; }
+  .chips::-webkit-scrollbar-thumb { background: var(--hint); border-radius: 3px; }
+}
 .chip { flex: none; padding: 6px 12px; border-radius: 16px; background: var(--bg2); white-space: nowrap; }
 .chip[aria-selected="true"] { background: var(--btn); color: var(--btn-text); }
 .row { display: flex; gap: 6px; }

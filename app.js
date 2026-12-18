@@ -7,6 +7,8 @@ const inTelegram = !!(tg && tg.initData);
 const PAGE = 40, REQUEST_MAX = 10, MAX_LINES = 50;
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+// Eski Android WebView (Chrome < 86) da replaceChildren yo'q: o'rniga shu.
+const fill = (node, kids) => { while (node.firstChild) node.removeChild(node.firstChild); (kids || []).forEach((k) => node.appendChild(k)); };
 const norm = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
 
 let DATA = { items: [], categories: [], brands: [], usd_rate: null };
@@ -44,9 +46,9 @@ function applyFilter() {
     (!q || norm(it.code).includes(q) || norm(it.name).includes(q)));
   const p = (it) => it.price == null ? Infinity : it.price;
   if (sort === "up") list.sort((a, b) => p(a) - p(b));
-  else if (sort === "down") list.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+  else if (sort === "down") list.sort((a, b) => (b.price == null ? -1 : b.price) - (a.price == null ? -1 : a.price));
   else if (sort === "stock") list.sort((a, b) => (maxQty(b) > 0 && !onOrder(b)) - (maxQty(a) > 0 && !onOrder(a)));
-  $("grid").replaceChildren();
+  fill($("grid"));
   shown = 0;
   $("count").textContent = list.length + " ta model";
   $("empty").hidden = list.length > 0;
@@ -80,15 +82,15 @@ function tile(it) {
 function openCard(it) {
   current = it; qty = 1;
   const gal = $("gal"), dots = $("dots"), imgs = (it.images || []).length ? it.images : [null];
-  gal.replaceChildren(...imgs.map((src) => { const d = el("div"); d.append(picture(src, it.code)); return d; }));
-  dots.replaceChildren(...(imgs.length > 1 ? imgs.map((_, i) => el("i", i ? "" : "on")) : []));
+  fill(gal, imgs.map((src) => { const d = el("div"); d.append(picture(src, it.code)); return d; }));
+  fill(dots, imgs.length > 1 ? imgs.map((_, i) => el("i", i ? "" : "on")) : []);
   gal.scrollLeft = 0;
   $("c-code").textContent = it.code;
   $("c-name").textContent = it.name || "";
   $("c-price").textContent = priceText(it);
   const som = somText(it); if (som) $("c-price").append(el("div", "som", som));
   $("c-stock").textContent = stockText(it);
-  const specs = $("c-specs"); specs.hidden = true; specs.replaceChildren();
+  const specs = $("c-specs"); specs.hidden = true; fill(specs);
   for (const [k, v] of it.specs || []) { const tr = el("tr"); tr.append(el("td", null, k), el("td", null, v)); specs.append(tr); }
   $("c-specs-btn").hidden = !(it.specs || []).length;
   updQty();
@@ -131,7 +133,7 @@ function save() {
   }
 }
 function renderCart() {
-  const box = $("cart-list"); box.replaceChildren();
+  const box = $("cart-list"); fill(box);
   let real = 0, est = 0, req = 0;
   for (const [code, q] of Object.entries(cart)) {
     const it = byCode.get(code); if (!it) continue;
@@ -148,7 +150,7 @@ function renderCart() {
     line.append(info, qb, del);
     box.append(line);
   }
-  const tot = $("cart-total"); tot.replaceChildren();
+  const tot = $("cart-total"); fill(tot);
   const empty = !Object.keys(cart).length;
   if (empty) tot.append(el("div", "hint", "Savat bo'sh"));
   if (real) tot.append(el("div", null, "Jami: " + fmtUsd(real) + (DATA.usd_rate ? " (" + fmtSom(real * DATA.usd_rate) + ")" : "")));
@@ -190,7 +192,7 @@ function chips() {
     c.onclick = () => { cat = val; [...box.children].forEach((x) => x.setAttribute("aria-selected", String(x === c))); applyFilter(); };
     return c;
   };
-  box.replaceChildren(mk("Hammasi", ""), ...DATA.categories.map((c) => mk(c, c)));
+  fill(box, [mk("Hammasi", "")].concat(DATA.categories.map((c) => mk(c, c))));
   for (const b of DATA.brands) { const o = el("option", null, b); o.value = b; $("brand").append(o); }
 }
 if (tg) {
@@ -198,16 +200,39 @@ if (tg) {
   tg.MainButton.onClick(openCart);
   tg.BackButton.onClick(hide);
 }
+// Kompyuterda bo'limlar qatori: g'ildirak bilan va ushlab tortib gorizontal surish.
+(function chipScroll(box) {
+  box.addEventListener("wheel", (e) => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && box.scrollWidth > box.clientWidth) { box.scrollLeft += e.deltaY; e.preventDefault(); }
+  }, { passive: false });
+  let x0 = null, s0 = 0, moved = false;
+  box.addEventListener("mousedown", (e) => { x0 = e.clientX; s0 = box.scrollLeft; moved = false; });
+  window.addEventListener("mousemove", (e) => {
+    if (x0 === null) return;
+    if (Math.abs(e.clientX - x0) > 4) moved = true;
+    box.scrollLeft = s0 - (e.clientX - x0);
+  });
+  window.addEventListener("mouseup", () => { x0 = null; });
+  box.addEventListener("click", (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true); // tortishdan keyin chip bosilmasin
+})($("cats"));
 let qT;
 $("q").addEventListener("input", () => { clearTimeout(qT); qT = setTimeout(applyFilter, 200); });
 $("brand").onchange = applyFilter;
 $("sort").onchange = applyFilter;
 new IntersectionObserver((e) => { if (e[0].isIntersecting && shown < list.length) more(); }, { rootMargin: "600px" }).observe($("more"));
 
+// Xato yashirilmasin: console'ga va ekranga qisqa sababi bilan chiqadi. Yuklash va chizish xatolari alohida.
+function showError(where, e) {
+  console.error("[AZSTORE] " + where + ":", e);
+  $("count").textContent = (where === "yuklash" ? "Katalogni yuklab bo'lmadi" : "Katalogni ko'rsatishda xato") +
+    " (" + (e && e.message ? e.message : String(e)) + "). Keyinroq qayta oching.";
+}
+window.addEventListener("error", (ev) => console.error("[AZSTORE] global:", ev.error || ev.message));
 fetch("catalog.json", { cache: "no-cache" })
-  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
   .then((d) => {
-    DATA = d; byCode = new Map(d.items.map((it) => [it.code, it]));
-    chips(); applyFilter(); save();
-  })
-  .catch(() => { $("count").textContent = "Katalogni yuklab bo'lmadi. Keyinroq qayta oching."; });
+    try {
+      DATA = d; byCode = new Map(d.items.map((it) => [it.code, it]));
+      chips(); applyFilter(); save();
+    } catch (e) { showError("chizish", e); }
+  }, (e) => showError("yuklash", e));
