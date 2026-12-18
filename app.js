@@ -11,9 +11,10 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const fill = (node, kids) => { while (node.firstChild) node.removeChild(node.firstChild); (kids || []).forEach((k) => node.appendChild(k)); };
 const norm = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
 
+// cat: null = bosh sahifa (bo'limlar), "" = hamma modellar, aks holda bo'lim nomi
 let DATA = { items: [], categories: [], brands: [], usd_rate: null };
 let byCode = new Map();
-let list = [], shown = 0, cat = "", current = null, qty = 1;
+let list = [], shown = 0, cat = null, current = null, qty = 1;
 let cart = {};
 try { cart = JSON.parse(localStorage.getItem("azstore_cart") || "{}") || {}; } catch (e) { cart = {}; }
 
@@ -39,9 +40,12 @@ function stockText(it) {
 const maxQty = (it) => onOrder(it) ? REQUEST_MAX : Math.max(0, it.stock || 0);
 
 // ---------- filtr va setka ----------
+const atHome = () => cat === null && !norm($("q").value);
 function applyFilter() {
-  const q = norm($("q").value), brand = $("brand").value, sort = $("sort").value;
-  list = DATA.items.filter((it) =>
+  const q = norm($("q").value), brand = $("brand").value, sort = $("sort").value, home = atHome();
+  $("home").hidden = !home; $("filters").hidden = home;
+  $("title").textContent = home ? "AZSTORE" : cat ? bare(cat) : cat === "" ? "Hamma modellar" : "Qidiruv";
+  list = home ? [] : DATA.items.filter((it) =>
     (!cat || it.category === cat) && (!brand || it.brand === brand) &&
     (!q || norm(it.code).includes(q) || norm(it.name).includes(q)));
   const p = (it) => it.price == null ? Infinity : it.price;
@@ -50,8 +54,8 @@ function applyFilter() {
   else if (sort === "stock") list.sort((a, b) => (maxQty(b) > 0 && !onOrder(b)) - (maxQty(a) > 0 && !onOrder(a)));
   fill($("grid"));
   shown = 0;
-  $("count").textContent = list.length + " ta model";
-  $("empty").hidden = list.length > 0;
+  $("count").textContent = (home ? DATA.items.length : list.length) + " ta model";
+  $("empty").hidden = home || list.length > 0;
   more();
 }
 function more() {
@@ -127,7 +131,7 @@ function save() {
     const open = !$("card").hidden || !$("cart").hidden;
     if (n && $("cart").hidden) { tg.MainButton.setText("🛒 Savat (" + n + ")"); tg.MainButton.show(); }
     else tg.MainButton.hide();
-    if (open) tg.BackButton.show(); else tg.BackButton.hide();
+    if (open || !$("drawer").hidden || !atHome()) tg.BackButton.show(); else tg.BackButton.hide();
   } else {
     $("cart-fab").hidden = !n || !$("cart").hidden;
   }
@@ -172,6 +176,8 @@ $("checkout").onclick = () => {
 // ---------- oynalar ----------
 function show(id) { $(id).hidden = false; document.body.style.overflow = "hidden"; save(); }
 function hide() {
+  if (!$("drawer").hidden) return closeMenu();
+  if ($("card").hidden && $("cart").hidden) return goCat(null); // Telegram "orqaga" tugmasi: ro'yxatdan bosh sahifaga
   if (!$("cart").hidden && !$("card").hidden) $("cart").hidden = true;
   else { $("card").hidden = true; $("cart").hidden = true; }
   if ($("card").hidden && $("cart").hidden) document.body.style.overflow = "";
@@ -184,15 +190,39 @@ let toastT;
 function toast(t) { const e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (e.hidden = true), 1800); }
 
 // ---------- ishga tushish ----------
-function chips() {
-  const box = $("cats");
-  const mk = (label, val) => {
-    const c = el("button", "chip", label); c.setAttribute("role", "tab");
-    c.setAttribute("aria-selected", String(val === cat));
-    c.onclick = () => { cat = val; [...box.children].forEach((x) => x.setAttribute("aria-selected", String(x === c))); applyFilter(); };
-    return c;
-  };
-  fill(box, [mk("Hammasi", "")].concat(DATA.categories.map((c) => mk(c, c))));
+// Ko'p so'raladigan bo'limlar tepada; ro'yxatda yo'qlari alifbo bo'yicha keyin, "Boshqalar" oxirida.
+const ORDER = ["Muzlatkich", "Kir yuvish", "Konditsioner", "Televizor", "Changyutgich", "Gaz plita", "Varochnaya", "Vityajka",
+  "Duxovka", "Mikroto", "Idish yuvish", "Muzlatgich", "Kuller", "Quritgich", "Suv isitgich", "Kofe", "Kichik"];
+const rank = (c) => { const i = ORDER.findIndex((o) => c.includes(o)); return c.includes("Boshqalar") ? 99 : i < 0 ? 50 : i; };
+const bare = (c) => c.replace(/^[^A-Za-z]+/, ""); // "🧊 Muzlatkichlar" -> "Muzlatkichlar"
+function catRow(emoji, label, n, val, pic) {
+  const b = el("button", "cat"), ico = el("div", "ico", pic ? null : emoji), txt = el("div", "txt", label);
+  if (pic) { const img = el("img"); img.src = pic; img.alt = ""; img.onerror = () => { ico.textContent = emoji; }; ico.append(img); }
+  if (n != null) txt.append(el("div", "som", n + " ta model"));
+  b.append(ico, txt, el("span", "arr", "›"));
+  b.onclick = () => goCat(val);
+  if (val === cat) b.setAttribute("aria-current", "true");
+  return b;
+}
+function catRows() {
+  const n = {};
+  for (const it of DATA.items) n[it.category] = (n[it.category] || 0) + 1;
+  return DATA.categories.slice().sort((a, b) => rank(a) - rank(b) || bare(a).localeCompare(bare(b)))
+    .map((c) => catRow(c.split(" ")[0], bare(c), n[c], c, "cats/" + c.toLowerCase().replace(/[^a-z]/g, "") + ".webp"))
+    .concat(catRow("🛒", "Hamma modellar", DATA.items.length, ""));
+}
+function goCat(val) { cat = val; $("q").value = ""; closeMenu(); window.scrollTo(0, 0); applyFilter(); save(); }
+function openMenu() { fill($("menu"), [catRow("🏠", "Bosh sahifa", null, null)].concat(catRows())); $("shade").hidden = false; show("drawer"); $("menu-close").focus(); }
+function closeMenu() {
+  if ($("drawer").hidden) return;
+  $("shade").hidden = true; $("drawer").hidden = true; document.body.style.overflow = ""; $("menu-btn").focus(); save();
+}
+$("menu-btn").onclick = openMenu;
+$("menu-close").onclick = closeMenu;
+$("shade").onclick = closeMenu;
+window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+function setup() {
+  fill($("home"), catRows());
   for (const b of DATA.brands) { const o = el("option", null, b); o.value = b; $("brand").append(o); }
 }
 if (tg) {
@@ -200,23 +230,8 @@ if (tg) {
   tg.MainButton.onClick(openCart);
   tg.BackButton.onClick(hide);
 }
-// Kompyuterda bo'limlar qatori: g'ildirak bilan va ushlab tortib gorizontal surish.
-(function chipScroll(box) {
-  box.addEventListener("wheel", (e) => {
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && box.scrollWidth > box.clientWidth) { box.scrollLeft += e.deltaY; e.preventDefault(); }
-  }, { passive: false });
-  let x0 = null, s0 = 0, moved = false;
-  box.addEventListener("mousedown", (e) => { x0 = e.clientX; s0 = box.scrollLeft; moved = false; });
-  window.addEventListener("mousemove", (e) => {
-    if (x0 === null) return;
-    if (Math.abs(e.clientX - x0) > 4) moved = true;
-    box.scrollLeft = s0 - (e.clientX - x0);
-  });
-  window.addEventListener("mouseup", () => { x0 = null; });
-  box.addEventListener("click", (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true); // tortishdan keyin chip bosilmasin
-})($("cats"));
 let qT;
-$("q").addEventListener("input", () => { clearTimeout(qT); qT = setTimeout(applyFilter, 200); });
+$("q").addEventListener("input", () => { clearTimeout(qT); qT = setTimeout(() => { applyFilter(); save(); }, 200); });
 $("brand").onchange = applyFilter;
 $("sort").onchange = applyFilter;
 new IntersectionObserver((e) => { if (e[0].isIntersecting && shown < list.length) more(); }, { rootMargin: "600px" }).observe($("more"));
@@ -233,6 +248,6 @@ fetch("catalog.json", { cache: "no-cache" })
   .then((d) => {
     try {
       DATA = d; byCode = new Map(d.items.map((it) => [it.code, it]));
-      chips(); applyFilter(); save();
+      setup(); applyFilter(); save();
     } catch (e) { showError("chizish", e); }
   }, (e) => showError("yuklash", e));

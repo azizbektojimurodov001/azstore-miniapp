@@ -10,20 +10,33 @@
 body { margin: 0; font: 15px/1.35 -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 80px; }
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
+[hidden] { display: none !important; }
+
+.bar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.ttl { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; }
+.ttl > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sq { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--bg2); font-size: 20px; }
+
+/* Bo'limlar: bosh sahifadagi kartalar va ☰ menyu qatorlari bir xil tuzilgan */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; padding-top: 10px; }
+.cat { display: flex; align-items: center; gap: 10px; text-align: left; border-radius: 14px; padding: 8px; min-height: 60px; }
+.cards .cat { background: var(--bg2); }
+.cat .ico { flex: none; width: 44px; height: 44px; border-radius: 10px; background: #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.cat img { width: 100%; height: 100%; object-fit: contain; }
+.cat .txt { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; overflow-wrap: break-word; }
+.cat .arr { flex: none; color: var(--hint); font-size: 18px; }
+.cards .arr { display: none; }
+#shade { position: fixed; inset: 0; z-index: 8; background: rgba(0,0,0,.55); }
+.drawer { position: fixed; top: 0; bottom: 0; left: 0; z-index: 9; width: 84%; max-width: 340px; overflow-y: auto; background: var(--bg); padding: 10px 10px 30px; box-shadow: 2px 0 20px rgba(0,0,0,.35); animation: slide .18s ease-out; }
+@keyframes slide { from { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .drawer { animation: none; } }
+.drawer .cat { width: 100%; }
+.drawer .cat[aria-current="true"] { background: var(--bg2); }
+.label { margin: 6px 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--btn); }
 
 #top { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 10px 6px; box-shadow: 0 1px 0 var(--bg2); }
 #q { width: 100%; padding: 9px 12px; border-radius: 10px; border: 0; background: var(--bg2); outline: none; }
-.chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 6px; scrollbar-width: none; }
-.chips::-webkit-scrollbar { display: none; }
-/* Kompyuterda (sichqoncha) surish chizig'i ko'rinsin */
-@media (hover: hover) and (pointer: fine) {
-  .chips { scrollbar-width: thin; cursor: grab; }
-  .chips::-webkit-scrollbar { display: block; height: 6px; }
-  .chips::-webkit-scrollbar-thumb { background: var(--hint); border-radius: 3px; }
-}
-.chip { flex: none; padding: 6px 12px; border-radius: 16px; background: var(--bg2); white-space: nowrap; }
-.chip[aria-selected="true"] { background: var(--btn); color: var(--btn-text); }
-.row { display: flex; gap: 6px; }
+.row { display: flex; gap: 6px; margin-top: 8px; }
 .row select { flex: 1; padding: 7px 8px; border-radius: 10px; border: 0; background: var(--bg2); }
 
 main { padding: 0 10px; }

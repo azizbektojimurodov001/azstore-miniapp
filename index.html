@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AZSTORE katalog</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header id="top">
+  <div class="bar">
+    <button id="menu-btn" class="sq" aria-label="Bo'limlar menyusi" aria-controls="drawer">☰</button>
+    <div class="ttl"><div id="title">AZSTORE</div><div id="count" class="som"></div></div>
+  </div>
   <input id="q" type="search" placeholder="🔍 Kod yoki nom" autocomplete="off" aria-label="Qidiruv">
-  <div id="cats" class="chips" role="tablist" aria-label="Toifalar"></div>
-  <div class="row">
+  <div id="filters" class="row" hidden>
     <select id="brand" aria-label="Brend"><option value="">Barcha brendlar</option></select>
     <select id="sort" aria-label="Saralash">
       <option value="">Standart</option>
@@ -23,11 +26,18 @@
 </header>
 
 <main>
-  <p id="count" class="hint"></p>
+  <div id="home" class="cards"></div>
   <div id="grid" class="grid"></div>
   <div id="more"></div>
   <p id="empty" class="hint center" hidden>Hech narsa topilmadi</p>
 </main>
+
+<div id="shade" hidden></div>
+<nav id="drawer" class="drawer" aria-label="Bo'limlar" hidden>
+  <div class="bar"><div class="ttl"><div>AZSTORE</div></div><button id="menu-close" class="sq" aria-label="Yopish">✕</button></div>
+  <div class="label">Bo'limlar</div>
+  <div id="menu"></div>
+</nav>
 
 <section id="card" class="sheet" hidden aria-modal="true" role="dialog">
   <button class="close" data-close aria-label="Yopish">✕</button>
@@ -60,6 +70,6 @@
 
 <button id="cart-fab" class="fab" hidden>🛒 Savat (<span id="fab-n">0</span>)</button>
 <div id="toast" class="toast" hidden></div>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
