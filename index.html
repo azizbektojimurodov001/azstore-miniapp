@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AZSTORE katalog</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <input id="q" type="search" placeholder="🔍 Kod yoki nom" autocomplete="off" aria-label="Qidiruv">
+  <div id="cats" class="chips" role="tablist" aria-label="Toifalar"></div>
+  <div class="row">
+    <select id="brand" aria-label="Brend"><option value="">Barcha brendlar</option></select>
+    <select id="sort" aria-label="Saralash">
+      <option value="">Standart</option>
+      <option value="up">Narx ↑</option>
+      <option value="down">Narx ↓</option>
+      <option value="stock">Mavjudlari avval</option>
+    </select>
+  </div>
+</header>
+
+<main>
+  <p id="count" class="hint"></p>
+  <div id="grid" class="grid"></div>
+  <div id="more"></div>
+  <p id="empty" class="hint center" hidden>Hech narsa topilmadi</p>
+</main>
+
+<section id="card" class="sheet" hidden aria-modal="true" role="dialog">
+  <button class="close" data-close aria-label="Yopish">✕</button>
+  <div id="gal" class="gallery"></div>
+  <div id="dots" class="dots"></div>
+  <div class="pad">
+    <div id="c-code" class="code"></div>
+    <div id="c-name" class="name"></div>
+    <div id="c-price" class="price big"></div>
+    <div id="c-stock" class="stock"></div>
+    <button id="c-specs-btn" class="ghost">📋 Xarakteristika</button>
+    <table id="c-specs" class="specs" hidden></table>
+    <div class="buy">
+      <div class="qty"><button id="c-minus" aria-label="Kamaytirish">➖</button><span id="c-qty">1</span><button id="c-plus" aria-label="Ko'paytirish">➕</button></div>
+      <button id="c-add" class="primary">🛒 Savatga</button>
+    </div>
+  </div>
+</section>
+
+<section id="cart" class="sheet" hidden aria-modal="true" role="dialog">
+  <button class="close" data-close aria-label="Yopish">✕</button>
+  <div class="pad">
+    <h2>🛒 Savat</h2>
+    <div id="cart-list"></div>
+    <div id="cart-total" class="total"></div>
+    <button id="checkout" class="primary wide">✅ Rasmiylashtirish</button>
+    <p id="cart-note" class="hint"></p>
+  </div>
+</section>
+
+<button id="cart-fab" class="fab" hidden>🛒 Savat (<span id="fab-n">0</span>)</button>
+<div id="toast" class="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
