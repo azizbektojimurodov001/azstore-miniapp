@@ -61,9 +61,8 @@ function applyFilter() {
   list = home ? [] : DATA.items.filter((it) =>
     (!cat || it.category === cat) && (!brand || it.brand === brand) &&
     (!q || norm(it.code).includes(q) || norm(it.name).includes(q) || words.every((w) => norm(it.code + "|" + it.name).includes(w))));
-  const p = (it) => it.price == null ? Infinity : it.price;
-  if (sort === "up") list.sort((a, b) => p(a) - p(b));
-  else if (sort === "down") list.sort((a, b) => (b.price == null ? -1 : b.price) - (a.price == null ? -1 : a.price));
+  list.sort((a, b) => (a.price == null) - (b.price == null) || a.price - b.price); // oltin qoida: arzondan qimmatga, narxsizlar oxirida
+  if (sort === "down") list.sort((a, b) => (b.price == null ? -1 : b.price) - (a.price == null ? -1 : a.price));
   else if (sort === "stock") list.sort((a, b) => (maxQty(b) > 0 && !onOrder(b)) - (maxQty(a) > 0 && !onOrder(a)));
   chips();
   fill($("grid"));
@@ -300,7 +299,7 @@ function chips() {
   }
 }
 function goCat(val) {
-  cat = val; $("q").value = ""; closeMenu(); window.scrollTo(0, 0);
+  cat = val; $("q").value = ""; $("sort").value = "up"; closeMenu(); window.scrollTo(0, 0);
   const found = brandOptions(); applyFilter();
   if (val !== null && found.length > 1) askBrand(found); else save();
 }
