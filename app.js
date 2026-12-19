@@ -20,6 +20,9 @@ let list = [], shown = 0, cat = null, current = null, qty = 1;
 let cart = {};
 try { cart = JSON.parse(localStorage.getItem("azstore_cart") || "{}") || {}; } catch (e) { cart = {}; }
 
+const saved = (key) => { try { const a = JSON.parse(localStorage.getItem(key)); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+let fav = saved("azstore_fav"), seen = saved("azstore_seen"); // faqat shu qurilmada
+
 // ---------- narx va qoldiq (botdagi qoidalar bilan bir xil) ----------
 const fmtSom = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
 const fmtUsd = (n) => "$" + (Math.round(n * 100) / 100).toString();
@@ -91,15 +94,24 @@ document.querySelectorAll(".own").forEach((b) => (b.onclick = () => {
 }));
 
 // ---------- filtr va setka ----------
+// Bo'lim bo'lmagan ro'yxatlar: nomi, sharti, bo'sh bo'lsa chiqadigan matn
+const LISTS = {
+  "@stock": ["Omborda bor", (it) => !onOrder(it) && maxQty(it) > 0, "Hozir omborda tovar yo'q"],
+  "@fav": ["Sevimlilar", (it) => fav.includes(it.code), "Hali sevimli tovar yo'q. Tovarni ochib, yuqoridagi yurakchani bosing"],
+  "@seen": ["Ko'rilganlar", (it) => seen.includes(it.code), "Hali tovar ochmadingiz"],
+};
+const inCat = (it) => !cat || (LISTS[cat] ? LISTS[cat][1](it) : it.category === cat);
+const catName = () => !cat ? "Hamma modellar" : LISTS[cat] ? LISTS[cat][0] : bare(cat);
 const atHome = () => cat === null && !norm($("q").value);
 function applyFilter() {
   const q = norm($("q").value), brand = $("brand").value, sort = $("sort").value, home = atHome();
   const words = $("q").value.split(/\s+/).filter(Boolean).map(norm);
-  $("home").hidden = !home; $("filters").hidden = home;
+  $("home").hidden = $("intro").hidden = !home; $("foot").hidden = !home || !!(tg && tg.initData); // Telegram ichida kerak emas
+  $("filters").hidden = home;
   $("logo").hidden = !home; $("title").classList.toggle("sr", home); // bosh sahifada nom o'rnida logotip
-  $("title").textContent = home ? "AZSTORE" : cat ? bare(cat) : cat === "" ? "Hamma modellar" : "Qidiruv";
+  $("title").textContent = home ? "AZSTORE" : cat === null ? "Qidiruv" : catName();
   list = home ? [] : DATA.items.filter((it) =>
-    (!cat || it.category === cat) && (!brand || it.brand === brand) &&
+    inCat(it) && (!brand || it.brand === brand) &&
     (!q || norm(it.code).includes(q) || norm(it.name).includes(q) || words.every((w) => norm(it.code + "|" + it.name).includes(w))));
   list.sort((a, b) => (a.price == null) - (b.price == null) || a.price - b.price); // oltin qoida: arzondan qimmatga, narxsizlar oxirida
   if (sort === "down") list.sort((a, b) => (b.price == null ? -1 : b.price) - (a.price == null ? -1 : a.price));
@@ -109,6 +121,7 @@ function applyFilter() {
   shown = 0;
   $("count").textContent = (home ? DATA.items.length : list.length) + " ta model" + (home && rateText() ? " · " + rateText() : "");
   $("empty").hidden = home || list.length > 0;
+  $("empty").textContent = LISTS[cat] && !q && !brand ? LISTS[cat][2] : "Hech narsa topilmadi";
   more();
 }
 function more() {
@@ -132,6 +145,7 @@ function tile(it) {
   body.append(el("div", "code", it.code), price, el("div", "stock", stockText(it)));
   const mine = ownLine(it); if (mine) body.append(mine);
   b.append(box, body);
+  if (fav.includes(it.code)) b.append(el("span", "fav", "♥"));
   b.onclick = () => openCard(it);
   return b;
 }
@@ -139,6 +153,8 @@ function tile(it) {
 // ---------- karta ----------
 function openCard(it) {
   current = it; qty = 1;
+  seen = [it.code].concat(seen.filter((c) => c !== it.code)).slice(0, 30); localStorage.setItem("azstore_seen", JSON.stringify(seen));
+  favButton();
   const gal = $("gal"), dots = $("dots"), imgs = (it.images || []).length ? it.images : [null];
   fill(gal, imgs.map((src) => { const d = el("div"); d.append(picture(src, it.code)); return d; }));
   fill(dots, imgs.length > 1 ? imgs.map((_, i) => el("i", i ? "" : "on")) : []);
@@ -154,6 +170,17 @@ function openCard(it) {
   updQty();
   show("card");
 }
+const favButton = () => $("c-fav").setAttribute("aria-pressed", String(fav.includes(current.code)));
+$("c-fav").onclick = () => {
+  const on = !fav.includes(current.code);
+  fav = on ? fav.concat(current.code) : fav.filter((c) => c !== current.code);
+  localStorage.setItem("azstore_fav", JSON.stringify(fav));
+  favButton(); redraw(); toast(on ? "Sevimlilarga qo'shildi" : "Sevimlilardan olindi");
+};
+$("c-share").onclick = () => {
+  const url = "https://t.me/share/url?url=" + encodeURIComponent(BOT + "?start=p_" + current.pid) + "&text=" + encodeURIComponent(current.name + " (" + current.code + ")");
+  if (inTelegram && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
+};
 function cardPrice() {
   $("c-price").textContent = priceText(current);
   const sub = subText(current); if (sub) $("c-price").append(el("div", "som", sub));
@@ -232,7 +259,7 @@ function cartLine(code) {
   info.append(el("div", "nm", it.name || it.code), el("div", "stock", it.code), el("div", "pr", priceText(all)));
   const sub = subText(all); if (sub) info.append(el("div", "stock", sub));
   const set = (n) => { if (n > 0) cart[code] = n; else delete cart[code]; save(); renderCart(); };
-  const minus = el("button", null, q > 1 ? "➖" : "🗑"), plus = el("button", null, "➕");
+  const minus = el("button", null, q > 1 ? "−" : "🗑"), plus = el("button", null, "+");
   minus.setAttribute("aria-label", q > 1 ? "Kamaytirish" : "O'chirish"); plus.setAttribute("aria-label", "Ko'paytirish");
   minus.onclick = () => set(q - 1);
   plus.onclick = () => q < maxQty(it) ? set(q + 1) : toast("Ko'pi bilan " + maxQty(it) + " dona");
@@ -346,12 +373,12 @@ function chips() {
 function goCat(val) {
   cat = val; $("q").value = ""; $("sort").value = "up"; closeMenu(); window.scrollTo(0, 0);
   const found = brandOptions(); applyFilter();
-  if (val !== null && found.length > 1) askBrand(found); else save();
+  if (val !== null && found.length > 1 && val !== "@fav" && val !== "@seen") askBrand(found); else save();
 }
 /** Bo'limdagi brendlar (modeli ko'pi tepada); tepadagi ro'yxat ham shular bilan to'ladi. */
 function brandOptions() {
   const m = new Map();
-  for (const it of DATA.items) if (it.brand && (!cat || it.category === cat)) {
+  for (const it of DATA.items) if (it.brand && inCat(it)) {
     const b = m.get(it.brand) || { name: it.brand, n: 0 };
     b.n++;
     m.set(it.brand, b);
@@ -368,7 +395,7 @@ function askBrand(found) {
     r.onclick = () => { layers.pop(); $("brands").hidden = true; document.body.style.overflow = ""; $("brand").value = val; applyFilter(); save(); };
     return r;
   };
-  $("b-cat").textContent = cat ? bare(cat) : "Hamma modellar";
+  $("b-cat").textContent = catName();
   fill($("b-list"), [row({ n: list.length }, "Barcha brendlar", "")].concat(found.map((b) => row(b, b.name, b.name))));
   show("brands");
 }
@@ -377,16 +404,21 @@ function closeMenu() {
   if ($("drawer").hidden) return;
   $("shade").hidden = true; $("drawer").hidden = true; document.body.style.overflow = ""; $("menu-btn").focus(); save();
 }
+document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => goCat(b.dataset.go)));
 $("menu-btn").onclick = openMenu;
 $("menu-close").onclick = closeMenu;
 $("shade").onclick = closeMenu;
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 function setup() {
   fill($("home"), catRows());
+  const h = new Date().getHours();
+  $("hello").textContent = h < 5 ? "Xayrli tun" : h < 11 ? "Xayrli tong" : h < 18 ? "Xayrli kun" : "Xayrli kech";
+  $("stat").textContent = DATA.items.length + " ta model · " + DATA.brands.length + " ta brend";
   brandOptions();
 }
 if (tg) {
   tg.ready(); tg.expand();
+  try { tg.setHeaderColor("#0a1228"); tg.setBackgroundColor("#0a1228"); } catch (e) { /* eski Telegram: o'z rangida qoladi */ }
   tg.BackButton.onClick(hide);
 }
 // Kompyuterda bo'limlar qatori: g'ildirak bilan va ushlab tortib gorizontal surish.
