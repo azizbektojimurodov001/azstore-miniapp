@@ -5,6 +5,7 @@
 const tg = window.Telegram && window.Telegram.WebApp;
 // Pastki tugmadan ochilganda initData bo'sh keladi, shuning uchun platform ham qaraladi (brauzerda "unknown")
 const inTelegram = !!(tg && (tg.initData || (tg.platform && tg.platform !== "unknown")));
+const BOT = "https://t.me/azstore_uz_bot";
 const PAGE = 40, REQUEST_MAX = 10, MAX_LINES = 50;
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -111,6 +112,8 @@ $("gal").addEventListener("scroll", () => {
   const g = $("gal"), i = Math.round(g.scrollLeft / Math.max(1, g.clientWidth));
   [...$("dots").children].forEach((d, j) => d.classList.toggle("on", j === i));
 });
+// Sichqonchada surib bo'lmaydi: rasm bosilsa keyingisi chiqadi
+$("gal").onclick = () => { const g = $("gal"), n = g.scrollLeft + g.clientWidth * 1.5; g.scrollLeft = n > g.scrollWidth ? 0 : g.scrollLeft + g.clientWidth; };
 $("c-specs-btn").onclick = () => { $("c-specs").hidden = !$("c-specs").hidden; };
 function updQty() {
   const m = maxQty(current) - (cart[current.code] || 0);
@@ -191,12 +194,16 @@ function renderCart() {
   if (t.req) tot.append(el("div", null, "Narxi so'rov bo'yicha: " + t.req + " ta tovar"));
   if (!empty) tot.append(el("div", "hint", "Dostavka telefon va lokatsiyadan keyin hisoblanadi."));
   $("checkout").disabled = empty;
-  $("cart-note").textContent = inTelegram ? "" : "Rasmiylashtirish uchun botdagi \"🛍 Katalog (rasmli)\" tugmasidan oching.";
+  $("cart-note").textContent = inTelegram ? "" : "Buyurtma Telegram'da qabul qilinadi. Tugma @azstore_uz_bot ni ochadi, u yerda \"🛍 Katalog (rasmli)\" ni bosing.";
 }
 $("checkout").onclick = $("dock-go").onclick = () => {
   const lines = Object.entries(cart).filter(([c, q]) => byCode.has(c) && q > 0).slice(0, MAX_LINES);
   const payload = JSON.stringify({ v: 1, cart: lines });
-  if (!inTelegram || typeof tg.sendData !== "function") return toast("Botdagi \"🛍 Katalog (rasmli)\" tugmasidan oching");
+  if (!inTelegram) { // oddiy brauzer: bitta tovar bo'lsa botda o'sha tovar ochiladi
+    window.open(BOT + (lines.length === 1 ? "?start=p_" + byCode.get(lines[0][0]).pid : ""), "_blank");
+    return;
+  }
+  if (typeof tg.sendData !== "function") return toast("Botdagi \"🛍 Katalog (rasmli)\" tugmasidan oching");
   if (new Blob([payload]).size > 4096) return toast("Savat juda katta: bir nechta tovarni olib tashlang");
   cart = {}; save();
   tg.sendData(payload); // Mini App yopiladi, davomi botda: telefon, lokatsiya, dostavka
@@ -217,7 +224,9 @@ function hide() {
     if (cat !== null && norm($("q").value)) { $("q").value = ""; applyFilter(); return save(); }
     return goCat(null);
   }
-  $(layers.pop()).hidden = true;
+  const id = layers.pop();
+  $(id).hidden = true;
+  if (id === "brands") { document.body.style.overflow = ""; return goCat(null); } // brend tanlanmadi: bo'limlarga qaytadi
   if (!layers.length) document.body.style.overflow = "";
   else if (layers[layers.length - 1] === "cart") renderCart();
   save();
@@ -264,7 +273,33 @@ function chips() {
     if (on) box.scrollLeft = b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2;
   }
 }
-function goCat(val) { cat = val; $("q").value = ""; closeMenu(); window.scrollTo(0, 0); applyFilter(); save(); }
+function goCat(val) {
+  cat = val; $("q").value = ""; closeMenu(); window.scrollTo(0, 0);
+  const found = brandOptions(); applyFilter();
+  if (val !== null && found.length > 1) askBrand(found); else save();
+}
+/** Bo'limdagi brendlar (modeli ko'pi tepada); tepadagi ro'yxat ham shular bilan to'ladi. */
+function brandOptions() {
+  const m = new Map();
+  for (const it of DATA.items) if (it.brand && (!cat || it.category === cat)) {
+    const b = m.get(it.brand) || { name: it.brand, n: 0, pic: null };
+    b.n++; if (!b.pic && !it.image_note && it.images) b.pic = it.images[0];
+    m.set(it.brand, b);
+  }
+  const found = [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  fill($("brand"), [{ name: "" }].concat(found).map((b) => { const o = el("option", null, b.name || "Barcha brendlar"); o.value = b.name; return o; }));
+  return found;
+}
+function askBrand(found) {
+  const row = (b, label, val) => {
+    const r = catRow(val ? "🏷" : "🛍", label, b.n, undefined, b.pic);
+    r.onclick = () => { layers.pop(); $("brands").hidden = true; document.body.style.overflow = ""; $("brand").value = val; applyFilter(); save(); };
+    return r;
+  };
+  $("b-cat").textContent = cat ? bare(cat) : "Hamma modellar";
+  fill($("b-list"), [row({ n: list.length }, "Barcha brendlar", "")].concat(found.map((b) => row(b, b.name, b.name))));
+  show("brands");
+}
 function openMenu() { fill($("menu"), [catRow("🏠", "Bosh sahifa", null, null)].concat(catRows())); $("shade").hidden = false; $("drawer").hidden = false; document.body.style.overflow = "hidden"; save(); $("menu-close").focus(); }
 function closeMenu() {
   if ($("drawer").hidden) return;
@@ -276,7 +311,7 @@ $("shade").onclick = closeMenu;
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 function setup() {
   fill($("home"), catRows());
-  for (const b of DATA.brands) { const o = el("option", null, b); o.value = b; $("brand").append(o); }
+  brandOptions();
 }
 if (tg) {
   tg.ready(); tg.expand();
