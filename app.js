@@ -47,11 +47,12 @@ const maxQty = (it) => onOrder(it) ? REQUEST_MAX : Math.max(0, it.stock || 0);
 const atHome = () => cat === null && !norm($("q").value);
 function applyFilter() {
   const q = norm($("q").value), brand = $("brand").value, sort = $("sort").value, home = atHome();
+  const words = $("q").value.split(/\s+/).filter(Boolean).map(norm);
   $("home").hidden = !home; $("filters").hidden = home;
   $("title").textContent = home ? "AZSTORE" : cat ? bare(cat) : cat === "" ? "Hamma modellar" : "Qidiruv";
   list = home ? [] : DATA.items.filter((it) =>
     (!cat || it.category === cat) && (!brand || it.brand === brand) &&
-    (!q || norm(it.code).includes(q) || norm(it.name).includes(q)));
+    (!q || norm(it.code).includes(q) || norm(it.name).includes(q) || words.every((w) => norm(it.code + "|" + it.name).includes(w))));
   const p = (it) => it.price == null ? Infinity : it.price;
   if (sort === "up") list.sort((a, b) => p(a) - p(b));
   else if (sort === "down") list.sort((a, b) => (b.price == null ? -1 : b.price) - (a.price == null ? -1 : a.price));
@@ -94,6 +95,7 @@ function openCard(it) {
   fill(gal, imgs.map((src) => { const d = el("div"); d.append(picture(src, it.code)); return d; }));
   fill(dots, imgs.length > 1 ? imgs.map((_, i) => el("i", i ? "" : "on")) : []);
   gal.scrollLeft = 0;
+  $("c-note").textContent = it.image_note ? "🖼 " + it.image_note : ""; $("c-note").hidden = !it.image_note;
   $("c-code").textContent = it.code;
   $("c-name").textContent = it.name || "";
   $("c-price").textContent = priceText(it);
