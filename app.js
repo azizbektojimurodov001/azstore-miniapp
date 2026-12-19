@@ -65,7 +65,7 @@ try {
 /** Mijoz narxidan tan narx: ustama bosqichi topiladi, keyin bonus ayriladi. */
 function ownCost(it) {
   if (it.price == null) return null;
-  const co = own.b[it.brand.toLowerCase()], tiers = own.t[co] || own.t["7Tech"], cents = (n) => Math.round(n * 100) / 100, off = (n) => Math.abs(n - Math.round(n));
+  const brand = it.brand.toLowerCase(), co = own.b[brand], tiers = own.t[co] || own.t["7Tech"], cents = (n) => Math.round(n * 100) / 100, off = (n) => Math.abs(n - Math.round(n));
   let lo = 0; const found = [];
   for (const [upto, pct] of tiers) {
     const c = cents(it.price / (1 + pct / 100));
@@ -75,7 +75,7 @@ function ownCost(it) {
   if (!found.length) return null;
   // shortcut: bosqich chegarasida ikki javob chiqishi mumkin, butun songa yaqini olinadi; ikkalasi kasr bo'lsa "≈" qo'yiladi
   found.sort((a, b) => off(a) - off(b));
-  return { net: found[0] * (1 - (own.n[co] || 0) / 100), sure: found.length === 1 || off(found[0]) < 0.02 };
+  return { net: found[0] * (1 - (own.n[brand] ?? own.n[co] ?? 0) / 100), sure: found.length === 1 || off(found[0]) < 0.02 };
 }
 function ownLine(it) {
   const c = own && ownOn && ownCost(it);
