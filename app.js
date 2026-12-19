@@ -65,7 +65,7 @@ try {
 /** Mijoz narxidan tan narx: ustama bosqichi topiladi, keyin bonus ayriladi. */
 function ownCost(it) {
   if (it.price == null) return null;
-  const brand = it.brand.toLowerCase(), co = own.b[brand], tiers = own.t[co] || own.t["7Tech"], cents = (n) => Math.round(n * 100) / 100, off = (n) => Math.abs(n - Math.round(n));
+  const brand = it.brand.toLowerCase(), co = own.b[brand], tiers = own.t[it.brand] || own.t[co] || own.t["7Tech"], cents = (n) => Math.round(n * 100) / 100, off = (n) => Math.abs(n - Math.round(n));
   let lo = 0; const found = [];
   for (const [upto, pct] of tiers) {
     const c = cents(it.price / (1 + pct / 100));
