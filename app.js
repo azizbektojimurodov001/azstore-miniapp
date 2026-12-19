@@ -50,6 +50,46 @@ function stockText(it) {
 }
 const maxQty = (it) => onOrder(it) ? REQUEST_MAX : Math.max(0, it.stock || 0);
 
+// ---------- tan narx (faqat admin) ----------
+// Foizlar bu ochiq faylda yo'q: bot admin tugmasi havolasining # qismida beradi va ular faqat shu qurilmada saqlanadi.
+let own = null, ownOn = false; // har ochilganda yopiq turadi
+try {
+  const m = /[#&]a=([\w-]+)/.exec(location.hash);
+  if (m) {
+    const bin = atob(m[1].replace(/-/g, "+").replace(/_/g, "/"));
+    localStorage.setItem("azstore_own", new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+    history.replaceState(null, "", location.pathname + location.search); // havola nusxalansa, foizlar birga ketmasin
+  }
+  own = JSON.parse(localStorage.getItem("azstore_own") || "null");
+} catch (e) { own = null; }
+/** Mijoz narxidan tan narx: ustama bosqichi topiladi, keyin bonus ayriladi. */
+function ownCost(it) {
+  if (it.price == null) return null;
+  const co = own.b[it.brand.toLowerCase()], tiers = own.t[co] || own.t["7Tech"], cents = (n) => Math.round(n * 100) / 100, off = (n) => Math.abs(n - Math.round(n));
+  let lo = 0; const found = [];
+  for (const [upto, pct] of tiers) {
+    const c = cents(it.price / (1 + pct / 100));
+    if (c > lo && c <= upto) found.push(c);
+    lo = upto;
+  }
+  if (!found.length) return null;
+  // shortcut: bosqich chegarasida ikki javob chiqishi mumkin, butun songa yaqini olinadi; ikkalasi kasr bo'lsa "≈" qo'yiladi
+  found.sort((a, b) => off(a) - off(b));
+  return { net: found[0] * (1 - (own.n[co] || 0) / 100), sure: found.length === 1 || off(found[0]) < 0.02 };
+}
+function ownLine(it) {
+  const c = own && ownOn && ownCost(it);
+  return c ? el("div", "own-line", (c.sure ? "" : "≈ ") + "Tan narx " + money(c.net) + " · foyda " + money(it.price - c.net)) : null;
+}
+function ownButtons() {
+  document.querySelectorAll(".own").forEach((b) => { b.hidden = !own; b.textContent = ownOn ? "🙈" : "👁"; b.setAttribute("aria-pressed", String(ownOn)); });
+}
+document.querySelectorAll(".own").forEach((b) => (b.onclick = () => {
+  if (!ownOn && own.v !== DATA.rule) return toast("Ustama o'zgargan. Botda /admin → 🔒 Katalog tugmasidan qayta oching");
+  ownOn = !ownOn;
+  redraw();
+}));
+
 // ---------- filtr va setka ----------
 const atHome = () => cat === null && !norm($("q").value);
 function applyFilter() {
@@ -90,6 +130,7 @@ function tile(it) {
   const price = el("div", "price", priceText(it));
   const sub = subText(it); if (sub) price.append(el("div", "som", sub));
   body.append(el("div", "code", it.code), price, el("div", "stock", stockText(it)));
+  const mine = ownLine(it); if (mine) body.append(mine);
   b.append(box, body);
   b.onclick = () => openCard(it);
   return b;
@@ -116,6 +157,7 @@ function openCard(it) {
 function cardPrice() {
   $("c-price").textContent = priceText(current);
   const sub = subText(current); if (sub) $("c-price").append(el("div", "som", sub));
+  const mine = ownLine(current); if (mine) $("c-price").append(mine);
 }
 function curButtons() {
   document.querySelectorAll(".cur").forEach((b) => {
@@ -125,12 +167,15 @@ function curButtons() {
 }
 document.querySelectorAll(".cur").forEach((b) => (b.onclick = () => {
   uzs = !uzs; localStorage.setItem("azstore_cur", uzs ? "uzs" : "usd");
+  redraw();
+}));
+function redraw() {
   const y = window.scrollY, n = shown;
-  curButtons(); applyFilter(); while (shown < n && shown < list.length) more();
+  curButtons(); ownButtons(); applyFilter(); while (shown < n && shown < list.length) more();
   window.scrollTo(0, y); // ro'yxatda turgan joyi yo'qolmasin
   if (current) cardPrice();
   save();
-}));
+}
 $("gal").addEventListener("scroll", () => {
   const g = $("gal"), i = Math.round(g.scrollLeft / Math.max(1, g.clientWidth));
   [...$("dots").children].forEach((d, j) => d.classList.toggle("on", j === i));
@@ -380,6 +425,6 @@ fetch("catalog.json", { cache: "no-cache" })
   .then((d) => {
     try {
       DATA = d; byCode = new Map(d.items.map((it) => [it.code, it]));
-      setup(); curButtons(); applyFilter(); save();
+      setup(); curButtons(); ownButtons(); applyFilter(); save();
     } catch (e) { showError("chizish", e); }
   }, (e) => showError("yuklash", e));
