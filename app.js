@@ -56,6 +56,7 @@ function applyFilter() {
   const q = norm($("q").value), brand = $("brand").value, sort = $("sort").value, home = atHome();
   const words = $("q").value.split(/\s+/).filter(Boolean).map(norm);
   $("home").hidden = !home; $("filters").hidden = home;
+  $("logo").hidden = !home; $("title").classList.toggle("sr", home); // bosh sahifada nom o'rnida logotip
   $("title").textContent = home ? "AZSTORE" : cat ? bare(cat) : cat === "" ? "Hamma modellar" : "Qidiruv";
   list = home ? [] : DATA.items.filter((it) =>
     (!cat || it.category === cat) && (!brand || it.brand === brand) &&
