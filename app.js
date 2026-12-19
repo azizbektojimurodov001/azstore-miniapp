@@ -23,16 +23,22 @@ try { cart = JSON.parse(localStorage.getItem("azstore_cart") || "{}") || {}; } c
 // ---------- narx va qoldiq (botdagi qoidalar bilan bir xil) ----------
 const fmtSom = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
 const fmtUsd = (n) => "$" + (Math.round(n * 100) / 100).toString();
+// Narxlar dollarda; so'm admin kiritgan kunlik kurs bilan. Kurs yo'q bo'lsa faqat dollar ko'rinadi.
+let uzs = localStorage.getItem("azstore_cur") === "uzs";
+const inSom = () => uzs && DATA.usd_rate > 0;
+const money = (v) => inSom() ? fmtSom(v * DATA.usd_rate) : fmtUsd(v);
+const money2 = (v) => !DATA.usd_rate ? "" : inSom() ? fmtUsd(v) : fmtSom(v * DATA.usd_rate);
+const both = (v) => money(v) + (DATA.usd_rate ? " (" + money2(v) + ")" : "");
+const rateText = () => DATA.usd_rate ? "1 $ = " + fmtSom(DATA.usd_rate) : "";
 const SOON = "🔜 Tez kunda";
 function priceText(it) {
   if (it.kind === "request") return "💬 So'rov";
   if (it.kind === "soon") return SOON;
   if (it.price == null) return "Narxini so'rang";
-  return (it.kind === "estimate" ? "≈ " : "") + fmtUsd(it.price);
+  return (it.kind === "estimate" ? "≈ " : "") + money(it.price);
 }
-function somText(it) {
-  return (it.price != null && DATA.usd_rate) ? (it.kind === "estimate" ? "≈ " : "") + fmtSom(it.price * DATA.usd_rate) : "";
-}
+/** Narx tagidagi ikkinchi valyuta. */
+const subText = (it) => it.price != null && DATA.usd_rate ? (it.kind === "estimate" ? "≈ " : "") + money2(it.price) : "";
 const onOrder = (it) => it.kind === "estimate" || it.kind === "request";
 function stockText(it) {
   if (onOrder(it)) return "🕐 Buyurtma asosida";
@@ -61,7 +67,7 @@ function applyFilter() {
   chips();
   fill($("grid"));
   shown = 0;
-  $("count").textContent = (home ? DATA.items.length : list.length) + " ta model";
+  $("count").textContent = (home ? DATA.items.length : list.length) + " ta model" + (home && rateText() ? " · " + rateText() : "");
   $("empty").hidden = home || list.length > 0;
   more();
 }
@@ -82,7 +88,7 @@ function tile(it) {
   const box = el("div", "img"); box.append(picture(it.images && it.images[0], it.code));
   const body = el("div", "body");
   const price = el("div", "price", priceText(it));
-  const som = somText(it); if (som) price.append(el("div", "som", som));
+  const sub = subText(it); if (sub) price.append(el("div", "som", sub));
   body.append(el("div", "code", it.code), price, el("div", "stock", stockText(it)));
   b.append(box, body);
   b.onclick = () => openCard(it);
@@ -99,8 +105,7 @@ function openCard(it) {
   $("c-note").textContent = it.image_note ? "🖼 " + it.image_note : ""; $("c-note").hidden = !it.image_note;
   $("c-code").textContent = it.code;
   $("c-name").textContent = it.name || "";
-  $("c-price").textContent = priceText(it);
-  const som = somText(it); if (som) $("c-price").append(el("div", "som", som));
+  cardPrice();
   $("c-stock").textContent = stockText(it);
   const specs = $("c-specs"); specs.hidden = true; fill(specs);
   for (const [k, v] of it.specs || []) { const tr = el("tr"); tr.append(el("td", null, k), el("td", null, v)); specs.append(tr); }
@@ -108,6 +113,24 @@ function openCard(it) {
   updQty();
   show("card");
 }
+function cardPrice() {
+  $("c-price").textContent = priceText(current);
+  const sub = subText(current); if (sub) $("c-price").append(el("div", "som", sub));
+}
+function curButtons() {
+  document.querySelectorAll(".cur").forEach((b) => {
+    b.hidden = !DATA.usd_rate; b.setAttribute("aria-pressed", String(inSom()));
+    b.setAttribute("aria-label", "Asosiy narx: " + (inSom() ? "so'm" : "dollar") + ". Almashtirish");
+  });
+}
+document.querySelectorAll(".cur").forEach((b) => (b.onclick = () => {
+  uzs = !uzs; localStorage.setItem("azstore_cur", uzs ? "uzs" : "usd");
+  const y = window.scrollY, n = shown;
+  curButtons(); applyFilter(); while (shown < n && shown < list.length) more();
+  window.scrollTo(0, y); // ro'yxatda turgan joyi yo'qolmasin
+  if (current) cardPrice();
+  save();
+}));
 $("gal").addEventListener("scroll", () => {
   const g = $("gal"), i = Math.round(g.scrollLeft / Math.max(1, g.clientWidth));
   [...$("dots").children].forEach((d, j) => d.classList.toggle("on", j === i));
@@ -153,15 +176,16 @@ function totals() {
 }
 function sumText(t) {
   const sum = t.real + t.est;
-  return [t.kinds + " tur", t.pcs + " dona", sum ? (t.est ? "≈ " : "") + fmtUsd(sum) + (t.req ? " + so'rov" : "") : "narxi so'rov bo'yicha"].join(" · ");
+  return [t.kinds + " tur", t.pcs + " dona", sum ? (t.est ? "≈ " : "") + both(sum) + (t.req ? " + so'rov" : "") : "narxi so'rov bo'yicha"].join(" · ");
 }
 // Savat qatori: pastki panelda ham, to'liq savatda ham bir xil
 function cartLine(code) {
   const it = byCode.get(code), q = cart[code];
   const line = el("div", "line"), pic = el("button", "thumb"), info = el("div", "info"), qb = el("div", "qty");
   pic.append(picture(it.images && it.images[0], it.code)); pic.onclick = () => openCard(it);
-  const sum = it.price == null ? priceText(it) : q > 1 ? priceText(it) + " × " + q + " = " + fmtUsd(it.price * q) : priceText(it);
-  info.append(el("div", "nm", it.name || it.code), el("div", "stock", it.code), el("div", "pr", sum));
+  const all = it.price == null ? it : Object.assign({}, it, { price: it.price * q }); // qatorda soniga ko'paytirilgan summa
+  info.append(el("div", "nm", it.name || it.code), el("div", "stock", it.code), el("div", "pr", priceText(all)));
+  const sub = subText(all); if (sub) info.append(el("div", "stock", sub));
   const set = (n) => { if (n > 0) cart[code] = n; else delete cart[code]; save(); renderCart(); };
   const minus = el("button", null, q > 1 ? "➖" : "🗑"), plus = el("button", null, "➕");
   minus.setAttribute("aria-label", q > 1 ? "Kamaytirish" : "O'chirish"); plus.setAttribute("aria-label", "Ko'paytirish");
@@ -189,9 +213,10 @@ function renderCart() {
   fill($("cart-list"), codes().map(cartLine));
   const tot = $("cart-total"), t = totals(), empty = !t.kinds; fill(tot);
   if (empty) tot.append(el("div", "hint", "Savat bo'sh"));
-  if (t.real) tot.append(el("div", null, "Jami: " + fmtUsd(t.real) + (DATA.usd_rate ? " (" + fmtSom(t.real * DATA.usd_rate) + ")" : "")));
-  if (t.est) tot.append(el("div", null, "Taxminiy qism: ≈ " + fmtUsd(t.est)));
+  if (t.real) tot.append(el("div", null, "Jami: " + both(t.real)));
+  if (t.est) tot.append(el("div", null, "Taxminiy qism: ≈ " + both(t.est)));
   if (t.req) tot.append(el("div", null, "Narxi so'rov bo'yicha: " + t.req + " ta tovar"));
+  if (!empty && rateText()) tot.append(el("div", "hint", "Bugungi kurs: " + rateText()));
   if (!empty) tot.append(el("div", "hint", "Dostavka telefon va lokatsiyadan keyin hisoblanadi."));
   $("checkout").disabled = empty;
   $("cart-note").textContent = inTelegram ? "" : "Buyurtma Telegram'da qabul qilinadi. Tugma @azstore_uz_bot ni ochadi, u yerda \"🛍 Katalog (rasmli)\" ni bosing.";
@@ -282,8 +307,8 @@ function goCat(val) {
 function brandOptions() {
   const m = new Map();
   for (const it of DATA.items) if (it.brand && (!cat || it.category === cat)) {
-    const b = m.get(it.brand) || { name: it.brand, n: 0, pic: null };
-    b.n++; if (!b.pic && !it.image_note && it.images) b.pic = it.images[0];
+    const b = m.get(it.brand) || { name: it.brand, n: 0 };
+    b.n++;
     m.set(it.brand, b);
   }
   const found = [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
@@ -292,7 +317,9 @@ function brandOptions() {
 }
 function askBrand(found) {
   const row = (b, label, val) => {
-    const r = catRow(val ? "🏷" : "🛍", label, b.n, undefined, b.pic);
+    const r = el("button", "brand"), logo = el("div", "logo", val ? null : "🛍");
+    if (val) { const im = el("img"); im.src = "brands/" + val.toLowerCase() + ".webp"; im.alt = ""; im.onerror = () => { logo.textContent = val; }; logo.append(im); }
+    r.append(logo, el("b", null, label), el("small", "hint", b.n + " ta model"));
     r.onclick = () => { layers.pop(); $("brands").hidden = true; document.body.style.overflow = ""; $("brand").value = val; applyFilter(); save(); };
     return r;
   };
@@ -353,6 +380,6 @@ fetch("catalog.json", { cache: "no-cache" })
   .then((d) => {
     try {
       DATA = d; byCode = new Map(d.items.map((it) => [it.code, it]));
-      setup(); applyFilter(); save();
+      setup(); curButtons(); applyFilter(); save();
     } catch (e) { showError("chizish", e); }
   }, (e) => showError("yuklash", e));

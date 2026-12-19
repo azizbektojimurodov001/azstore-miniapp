@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AZSTORE katalog</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <header id="top">
@@ -13,6 +13,7 @@
     <button id="menu-btn" class="sq" aria-label="Bo'limlar menyusi" aria-controls="drawer">☰</button>
     <button id="back" class="sq" aria-label="Ortga" hidden>‹</button>
     <div class="ttl"><div id="title">AZSTORE</div><div id="count" class="som"></div></div>
+    <button class="cur" hidden><span>$</span><span>so'm</span></button>
   </div>
   <input id="q" type="search" placeholder="🔍 Kod yoki nom" autocomplete="off" aria-label="Qidiruv">
   <div id="chips" class="chips" aria-label="Bo'limlar qatori"></div>
@@ -46,7 +47,7 @@
   <div class="pad">
     <h2 id="b-title">Qaysi brendni tanlaysiz?</h2>
     <p id="b-cat" class="hint"></p>
-    <div id="b-list" class="cards"></div>
+    <div id="b-list" class="brands"></div>
   </div>
 </section>
 
@@ -58,7 +59,7 @@
   <div class="pad">
     <div id="c-code" class="code"></div>
     <div id="c-name" class="name"></div>
-    <div id="c-price" class="price big"></div>
+    <div class="c-pr"><div id="c-price" class="price big"></div><button class="cur" hidden><span>$</span><span>so'm</span></button></div>
     <div id="c-stock" class="stock"></div>
     <button id="c-specs-btn" class="ghost">📋 Xarakteristika</button>
     <table id="c-specs" class="specs" hidden></table>
@@ -89,6 +90,6 @@
   <button id="dock-go" class="order"><span><b>Buyurtmani rasmiylashtirish</b><small class="sum"></small></span><i aria-hidden="true">➜</i></button>
 </section>
 <div id="toast" class="toast" hidden></div>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
