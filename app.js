@@ -40,6 +40,19 @@ function priceText(it) {
   if (it.price == null) return "Narxini so'rang";
   return (it.kind === "estimate" ? "≈ " : "") + money(it.price);
 }
+// Chegirma: old eski narx (ustidan chiziladi), gift sovg'a matni, until oxirgi kun
+const onSale = (it) => !!(it.old || it.gift);
+const salePct = (it) => Math.round((it.old - it.price) / it.old * 100);
+/** Aksiyalarni tovarlarga qo'shadi. Muddati o'tgani, katalog hali yangilanmagan bo'lsa ham, shu kuniyoq eski narxga qaytadi. */
+function applyPromos() {
+  const today = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10); // Toshkent vaqti
+  for (const [code, p] of Object.entries(DATA.promos || {})) {
+    const it = byCode.get(code); if (!it) continue;
+    if (p.until && p.until < today) { if (p.old) it.price = p.old; } else Object.assign(it, p);
+  }
+}
+const ribbon = (it) => el("span", "ribbon" + (it.old ? "" : " gift"), it.old ? "−" + salePct(it) + "%" : "Sovg'a");
+const oldPrice = (it) => el("s", "old", money(it.old));
 /** Narx tagidagi ikkinchi valyuta. */
 const subText = (it) => it.price != null && DATA.usd_rate ? (it.kind === "estimate" ? "≈ " : "") + money2(it.price) : "";
 const onOrder = (it) => it.kind === "estimate" || it.kind === "request";
@@ -71,14 +84,14 @@ function ownCost(it) {
   const brand = it.brand.toLowerCase(), co = own.b[brand], tiers = own.t[it.brand] || own.t[co] || own.t["7Tech"], cents = (n) => Math.round(n * 100) / 100, off = (n) => Math.abs(n - Math.round(n));
   let lo = 0; const found = [];
   for (const [upto, pct] of tiers) {
-    const c = cents(it.price / (1 + pct / 100));
+    const c = cents((it.old || it.price) / (1 + pct / 100)); // chegirmada ustama eski narxdan hisoblangan
     if (c > lo && c <= upto) found.push(c);
     lo = upto;
   }
   if (!found.length) return null;
   // shortcut: bosqich chegarasida ikki javob chiqishi mumkin, butun songa yaqini olinadi; ikkalasi kasr bo'lsa "≈" qo'yiladi
   found.sort((a, b) => off(a) - off(b));
-  return { net: found[0] * (1 - (own.n[brand] ?? own.n[co] ?? 0) / 100), sure: found.length === 1 || off(found[0]) < 0.02 };
+  return { net: (found[0] - (it.old ? it.old - it.price : 0)) * (1 - (own.n[brand] ?? own.n[co] ?? 0) / 100), sure: found.length === 1 || off(found[0]) < 0.02 };
 }
 function ownLine(it) {
   const c = own && ownOn && ownCost(it);
@@ -96,12 +109,14 @@ document.querySelectorAll(".own").forEach((b) => (b.onclick = () => {
 // ---------- filtr va setka ----------
 // Bo'lim bo'lmagan ro'yxatlar: nomi, sharti, bo'sh bo'lsa chiqadigan matn
 const LISTS = {
+  "@sale": ["Chegirmalar", onSale, "Hozir chegirma yo'q. Yangilari AZSTORE kanalida e'lon qilinadi"],
   "@stock": ["Omborda bor", (it) => !onOrder(it) && maxQty(it) > 0, "Hozir omborda tovar yo'q"],
   "@fav": ["Sevimlilar", (it) => fav.includes(it.code), "Hali sevimli tovar yo'q. Tovarni ochib, yuqoridagi yurakchani bosing"],
   "@seen": ["Ko'rilganlar", (it) => seen.includes(it.code), "Hali tovar ochmadingiz"],
 };
 const inCat = (it) => !cat || (LISTS[cat] ? LISTS[cat][1](it) : it.category === cat);
 const catName = () => !cat ? "Hamma modellar" : LISTS[cat] ? LISTS[cat][0] : bare(cat);
+let saleOnly = false; // bo'lim ichidagi "Chegirma" tugmasi
 const atHome = () => cat === null && !norm($("q").value);
 function applyFilter() {
   const q = norm($("q").value), brand = $("brand").value, sort = $("sort").value, home = atHome();
@@ -110,8 +125,10 @@ function applyFilter() {
   $("filters").hidden = home;
   $("logo").hidden = !home; $("title").classList.toggle("sr", home); // bosh sahifada nom o'rnida logotip
   $("title").textContent = home ? "AZSTORE" : cat === null ? "Qidiruv" : catName();
+  const sales = DATA.items.filter((it) => inCat(it) && (!brand || it.brand === brand) && onSale(it)).length;
+  $("sale").hidden = cat === "@sale"; $("sale").setAttribute("aria-pressed", String(saleOnly)); $("sale-n").textContent = sales || "";
   list = home ? [] : DATA.items.filter((it) =>
-    inCat(it) && (!brand || it.brand === brand) &&
+    (!saleOnly || onSale(it)) && inCat(it) && (!brand || it.brand === brand) &&
     (!q || norm(it.code).includes(q) || norm(it.name).includes(q) || words.every((w) => norm(it.code + "|" + it.name).includes(w))));
   list.sort((a, b) => (a.price == null) - (b.price == null) || a.price - b.price); // oltin qoida: arzondan qimmatga, narxsizlar oxirida
   if (sort === "down") list.sort((a, b) => (b.price == null ? -1 : b.price) - (a.price == null ? -1 : a.price));
@@ -121,7 +138,7 @@ function applyFilter() {
   shown = 0;
   $("count").textContent = (home ? DATA.items.length : list.length) + " ta model" + (home && rateText() ? " · " + rateText() : "");
   $("empty").hidden = home || list.length > 0;
-  $("empty").textContent = LISTS[cat] && !q && !brand ? LISTS[cat][2] : "Hech narsa topilmadi";
+  $("empty").textContent = saleOnly && !q ? "Bu bo'limda hozir chegirma yo'q" : LISTS[cat] && !q && !brand ? LISTS[cat][2] : "Hech narsa topilmadi";
   more();
 }
 function more() {
@@ -142,7 +159,10 @@ function tile(it) {
   const body = el("div", "body");
   const price = el("div", "price", priceText(it));
   const sub = subText(it); if (sub) price.append(el("div", "som", sub));
+  if (it.old) price.prepend(oldPrice(it));
   body.append(el("div", "code", it.code), price, el("div", "stock", stockText(it)));
+  if (onSale(it)) { box.append(ribbon(it)); b.classList.add("sale"); }
+  if (it.gift) body.append(el("div", "gift-line", "🎁 " + it.gift));
   const mine = ownLine(it); if (mine) body.append(mine);
   b.append(box, body);
   if (fav.includes(it.code)) b.append(el("span", "fav", "♥"));
@@ -163,6 +183,7 @@ function openCard(it) {
   $("c-code").textContent = it.code;
   $("c-name").textContent = it.name || "";
   cardPrice();
+  fill($("c-ribbon"), onSale(it) ? [ribbon(it)] : []);
   $("c-stock").textContent = stockText(it);
   const specs = $("c-specs"); specs.hidden = true; fill(specs);
   for (const [k, v] of it.specs || []) { const tr = el("tr"); tr.append(el("td", null, k), el("td", null, v)); specs.append(tr); }
@@ -185,6 +206,11 @@ function cardPrice() {
   $("c-price").textContent = priceText(current);
   const sub = subText(current); if (sub) $("c-price").append(el("div", "som", sub));
   const mine = ownLine(current); if (mine) $("c-price").append(mine);
+  if (current.old) $("c-price").prepend(oldPrice(current));
+  const deal = [];
+  if (current.old) deal.push(el("div", null, "🔥 " + money(current.old - current.price) + " tejaysiz" + (current.until ? " · " + current.until.slice(8) + "." + current.until.slice(5, 7) + " gacha" : "")));
+  if (current.gift) deal.push(el("div", null, "🎁 Sovg'a: " + current.gift));
+  fill($("c-deal"), deal); $("c-deal").hidden = !deal.length;
 }
 function curButtons() {
   document.querySelectorAll(".cur").forEach((b) => {
@@ -198,7 +224,7 @@ document.querySelectorAll(".cur").forEach((b) => (b.onclick = () => {
 }));
 function redraw() {
   const y = window.scrollY, n = shown;
-  curButtons(); ownButtons(); applyFilter(); while (shown < n && shown < list.length) more();
+  curButtons(); ownButtons(); deals(); applyFilter(); while (shown < n && shown < list.length) more();
   window.scrollTo(0, y); // ro'yxatda turgan joyi yo'qolmasin
   if (current) cardPrice();
   save();
@@ -338,7 +364,7 @@ function toast(t) { const e = $("toast"); e.textContent = t; e.hidden = false; c
 // ---------- ishga tushish ----------
 // Ko'p so'raladigan bo'limlar tepada; ro'yxatda yo'qlari alifbo bo'yicha keyin, "Boshqalar" oxirida.
 const ORDER = ["Muzlatkich", "Kir yuvish", "Konditsioner", "Televizor", "Changyutgich", "Gaz plita", "Varochnaya", "Vityajka",
-  "Duxovka", "Mikroto", "Idish yuvish", "Muzlatgich", "Kuller", "Quritgich", "Suv isitgich", "Kofe", "Kichik"];
+  "Duxovka", "Mikroto", "Idish yuvish", "Muzlatgich", "Kuller", "Quritgich", "Suv isitgich", "Smartfon", "Planshet", "Kofe", "Kichik"];
 const rank = (c) => { const i = ORDER.findIndex((o) => c.includes(o)); return c.includes("Boshqalar") ? 99 : i < 0 ? 50 : i; };
 const bare = (c) => c.replace(/^[^A-Za-z]+/, ""); // "🧊 Muzlatkichlar" -> "Muzlatkichlar"
 function catRow(emoji, label, n, val, pic) {
@@ -361,7 +387,7 @@ const sorted = () => DATA.categories.slice().sort((a, b) => rank(a) - rank(b) ||
 // Tepadagi uzunasiga qator: yon menyudagi bo'limlarning o'zi
 function chips() {
   const box = $("chips");
-  if (!box.firstChild) fill(box, [["🏠 Bosh sahifa", null], ["Hammasi", ""]].concat(sorted().map((c) => [c, c])).map(([label, val]) => {
+  if (!box.firstChild) fill(box, [["🏠 Bosh sahifa", null], ["🔥 Chegirmalar", "@sale"], ["Hammasi", ""]].concat(sorted().map((c) => [c, c])).map(([label, val]) => {
     const b = el("button", "chip", label); b.val = val; b.onclick = () => goCat(val); return b;
   }));
   for (const b of box.children) {
@@ -371,9 +397,9 @@ function chips() {
   }
 }
 function goCat(val) {
-  cat = val; $("q").value = ""; $("sort").value = "up"; closeMenu(); window.scrollTo(0, 0);
+  cat = val; saleOnly = false; $("q").value = ""; $("sort").value = "up"; closeMenu(); window.scrollTo(0, 0);
   const found = brandOptions(); applyFilter();
-  if (val !== null && found.length > 1 && val !== "@fav" && val !== "@seen") askBrand(found); else save();
+  if (val !== null && found.length > 1 && val !== "@fav" && val !== "@seen" && val !== "@sale") askBrand(found); else save();
 }
 /** Bo'limdagi brendlar (modeli ko'pi tepada); tepadagi ro'yxat ham shular bilan to'ladi. */
 function brandOptions() {
@@ -383,7 +409,7 @@ function brandOptions() {
     b.n++;
     m.set(it.brand, b);
   }
-  const found = [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  const found = [...m.values()].sort((a, b) => (a.name === "Lyuks kopiya") - (b.name === "Lyuks kopiya") || b.n - a.n || a.name.localeCompare(b.name));
   fill($("brand"), [{ name: "" }].concat(found).map((b) => { const o = el("option", null, b.name || "Barcha brendlar"); o.value = b.name; return o; }));
   return found;
 }
@@ -399,7 +425,7 @@ function askBrand(found) {
   fill($("b-list"), [row({ n: list.length }, "Barcha brendlar", "")].concat(found.map((b) => row(b, b.name, b.name))));
   show("brands");
 }
-function openMenu() { fill($("menu"), [catRow("🏠", "Bosh sahifa", null, null)].concat(catRows())); $("shade").hidden = false; $("drawer").hidden = false; document.body.style.overflow = "hidden"; save(); $("menu-close").focus(); }
+function openMenu() { fill($("menu"), [catRow("🏠", "Bosh sahifa", null, null), catRow("🔥", "Chegirmalar", DATA.items.filter(onSale).length, "@sale")].concat(catRows())); $("shade").hidden = false; $("drawer").hidden = false; document.body.style.overflow = "hidden"; save(); $("menu-close").focus(); }
 function closeMenu() {
   if ($("drawer").hidden) return;
   $("shade").hidden = true; $("drawer").hidden = true; document.body.style.overflow = ""; $("menu-btn").focus(); save();
@@ -414,8 +440,17 @@ function setup() {
   const h = new Date().getHours();
   $("hello").textContent = h < 5 ? "Xayrli tun" : h < 11 ? "Xayrli tong" : h < 18 ? "Xayrli kun" : "Xayrli kech";
   $("stat").textContent = DATA.items.length + " ta model · " + DATA.brands.length + " ta brend";
+  deals();
   brandOptions();
 }
+/** Bosh sahifadagi chegirma bo'limi: eng katta chegirma oldinda. */
+function deals() {
+  const sale = DATA.items.filter(onSale), cut = sale.filter((it) => it.old).sort((a, b) => salePct(b) - salePct(a));
+  $("deals").hidden = !sale.length;
+  $("deals-sub").textContent = sale.length + " ta tovar" + (cut.length ? " · −" + salePct(cut[0]) + "% gacha" : "") + (sale.some((it) => it.gift) ? " · sovg'alar" : "");
+  fill($("deals-row"), cut.concat(sale.filter((it) => !it.old)).slice(0, 12).map(tile));
+}
+$("sale").onclick = () => { saleOnly = !saleOnly; applyFilter(); };
 if (tg) {
   tg.ready(); tg.expand();
   try { tg.setHeaderColor("#0a1228"); tg.setBackgroundColor("#0a1228"); } catch (e) { /* eski Telegram: o'z rangida qoladi */ }
@@ -457,6 +492,6 @@ fetch("catalog.json", { cache: "no-cache" })
   .then((d) => {
     try {
       DATA = d; byCode = new Map(d.items.map((it) => [it.code, it]));
-      setup(); curButtons(); ownButtons(); applyFilter(); save();
+      applyPromos(); setup(); curButtons(); ownButtons(); applyFilter(); save();
     } catch (e) { showError("chizish", e); }
   }, (e) => showError("yuklash", e));
