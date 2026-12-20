@@ -40,8 +40,8 @@ function priceText(it) {
   if (it.price == null) return "Narxini so'rang";
   return (it.kind === "estimate" ? "≈ " : "") + money(it.price);
 }
-// Chegirma: old eski narx (ustidan chiziladi), gift sovg'a matni, until oxirgi kun
-const onSale = (it) => !!(it.old || it.gift);
+// Chegirma: old eski narx (ustidan chiziladi), until oxirgi kun
+const onSale = (it) => !!it.old;
 const salePct = (it) => Math.round((it.old - it.price) / it.old * 100);
 /** Aksiyalarni tovarlarga qo'shadi. Muddati o'tgani, katalog hali yangilanmagan bo'lsa ham, shu kuniyoq eski narxga qaytadi. */
 function applyPromos() {
@@ -51,7 +51,7 @@ function applyPromos() {
     if (p.until && p.until < today) { if (p.old) it.price = p.old; } else Object.assign(it, p);
   }
 }
-const ribbon = (it) => el("span", "ribbon" + (it.old ? "" : " gift"), it.old ? "−" + salePct(it) + "%" : "Sovg'a");
+const ribbon = (it) => el("span", "ribbon", "−" + salePct(it) + "%");
 const oldPrice = (it) => el("s", "old", money(it.old));
 /** Narx tagidagi ikkinchi valyuta. */
 const subText = (it) => it.price != null && DATA.usd_rate ? (it.kind === "estimate" ? "≈ " : "") + money2(it.price) : "";
@@ -162,7 +162,6 @@ function tile(it) {
   if (it.old) price.prepend(oldPrice(it));
   body.append(el("div", "code", it.code), price, el("div", "stock", stockText(it)));
   if (onSale(it)) { box.append(ribbon(it)); b.classList.add("sale"); }
-  if (it.gift) body.append(el("div", "gift-line", "🎁 " + it.gift));
   const mine = ownLine(it); if (mine) body.append(mine);
   b.append(box, body);
   if (fav.includes(it.code)) b.append(el("span", "fav", "♥"));
@@ -209,7 +208,6 @@ function cardPrice() {
   if (current.old) $("c-price").prepend(oldPrice(current));
   const deal = [];
   if (current.old) deal.push(el("div", null, "🔥 " + money(current.old - current.price) + " tejaysiz" + (current.until ? " · " + current.until.slice(8) + "." + current.until.slice(5, 7) + " gacha" : "")));
-  if (current.gift) deal.push(el("div", null, "🎁 Sovg'a: " + current.gift));
   fill($("c-deal"), deal); $("c-deal").hidden = !deal.length;
 }
 function curButtons() {
@@ -445,10 +443,10 @@ function setup() {
 }
 /** Bosh sahifadagi chegirma bo'limi: eng katta chegirma oldinda. */
 function deals() {
-  const sale = DATA.items.filter(onSale), cut = sale.filter((it) => it.old).sort((a, b) => salePct(b) - salePct(a));
-  $("deals").hidden = !sale.length;
-  $("deals-sub").textContent = sale.length + " ta tovar" + (cut.length ? " · −" + salePct(cut[0]) + "% gacha" : "") + (sale.some((it) => it.gift) ? " · sovg'alar" : "");
-  fill($("deals-row"), cut.concat(sale.filter((it) => !it.old)).slice(0, 12).map(tile));
+  const cut = DATA.items.filter(onSale).sort((a, b) => salePct(b) - salePct(a));
+  $("deals").hidden = !cut.length;
+  $("deals-sub").textContent = cut.length ? cut.length + " ta tovar · −" + salePct(cut[0]) + "% gacha" : "";
+  fill($("deals-row"), cut.slice(0, 12).map(tile));
 }
 $("sale").onclick = () => { saleOnly = !saleOnly; applyFilter(); };
 if (tg) {

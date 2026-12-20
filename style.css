@@ -205,11 +205,9 @@ main > .label { margin: 0 4px; }
 :root { --red-fill: linear-gradient(100deg, #ff4b3a, #d3122b); --red-line: rgba(255,90,80,.6); --red-bg: rgba(229,32,46,.16); }
 .item .img { position: relative; }
 .ribbon { position: absolute; top: 15px; left: -34px; z-index: 1; width: 130px; padding: 4px 0; transform: rotate(-45deg); text-align: center; background: var(--red-fill); color: #fff; font-size: 14px; font-weight: 800; line-height: 1.2; box-shadow: 0 3px 8px rgba(120,0,10,.4); }
-.ribbon.gift { background: linear-gradient(100deg, #7a3cff, #5520d6); font-size: 12px; }
 .item.sale { border-color: var(--red-line); }
 .old { display: block; color: var(--hint); font-size: 13px; font-weight: 400; text-decoration: line-through 2px #ff6b61; }
 .big .old { font-size: 17px; }
-.gift-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 12px; font-weight: 600; color: #cdb8ff; }
 .deal { margin: 8px 0; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--red-line); background: var(--red-bg); font-weight: 600; }
 #c-ribbon { position: absolute; top: 0; right: 0; z-index: 2; width: 170px; height: 170px; overflow: hidden; pointer-events: none; }
 #c-ribbon:empty { display: none; }
