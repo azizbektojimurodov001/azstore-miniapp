@@ -20,12 +20,8 @@ button { cursor: pointer; border: 0; background: none; }
 .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .ttl { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; }
 .ttl > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* oq fonsiz: konturi rasmning o'zida (data/logo/stiker.py), ustidan blesk yuradi */
-#logo { display: block; position: relative; width: 150px; height: 52px; filter: drop-shadow(0 3px 4px rgba(0,0,0,.55)); }
-#logo img { display: block; }
-#logo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,.9) 50%, transparent 58%) 150% 0 / 300% 100% no-repeat; -webkit-mask: url(logo.webp?v=2) 0 0 / 100% 100%; mask: url(logo.webp?v=2) 0 0 / 100% 100%; animation: blesk 5s ease-in-out infinite; }
-@keyframes blesk { 0%, 60% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
-@media (prefers-reduced-motion: reduce) { #logo::after { animation: none; } }
+/* oq fonsiz, tiniq rangli varianti: data/logo/stiker.py */
+#logo { display: block; width: min(200px, 100%); height: auto; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
 .sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 .sq { flex: none; width: 44px; height: 44px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line); font-size: 20px; }
 
