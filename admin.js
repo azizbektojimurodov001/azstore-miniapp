@@ -74,7 +74,7 @@ function skladlar(d) {
   };
 }
 
-// ---------- zayavkalar ----------
+// ---------- buyurtmalar ----------
 const som = (n) => Math.round(n).toLocaleString("ru-RU").replace(/\u00a0/g, " ") + " so'm";
 
 // Botdagi bot/delivery.py (quote, best_order) bilan bir xil hisob; yakuniy so'z botniki, farq chiqsa bot tasdiqlamaydi.
@@ -98,21 +98,21 @@ function yolkira(stops, client, items, s, entered) {
   return { km, order: best.order, som: Math.max(least, Math.ceil(raw / step - 1e-9) * step) + (entered ? entered[1] : 0) };
 }
 
-function zayavkalar(d) {
-  add(page, "h1", { textContent: "📥 Zayavkalar: " + d.n });
+function buyurtmalar(d) {
+  add(page, "h1", { textContent: "📥 Buyurtmalar: " + d.n });
   add(page, "p", { className: "hint", textContent: "Holat: " + d.t + ". Yangilash uchun botda /admin ni bosing."
     + (d.n > d.rows.length ? " Yana " + (d.n - d.rows.length) + " ta eski buyurtma botda." : "") });
-  const cards = d.rows.map((o) => zayavka(o, d));
+  const cards = d.rows.map((o) => buyurtma(o, d));
   cards.forEach((c) => c.box.addEventListener("toggle", () => { if (c.box.open) cards.forEach((x) => { if (x !== c) x.box.open = false; }); refresh(); }));
   const now = () => cards.find((c) => c.box.open && c.o.e);
   collect = () => { const c = now(); return c ? c.collect() : null; };
-  label = () => { const c = now(); return c ? c.label() : "Zayavkani oching"; };
+  label = () => { const c = now(); return c ? c.label() : "Buyurtmani oching"; };
   question = () => now().question();
   const first = cards.find((c) => c.o.e);
   if (first) first.box.open = true;
 }
 
-function zayavka(o, d) {
+function buyurtma(o, d) {
   const box = add(page, "details", { className: "z" }), whs = new Map(d.wh.map((w) => [w[0], { name: w[1] + (d.co[w[2]] && d.co[w[2]] !== w[1] ? " (" + d.co[w[2]] + ")" : ""), co: w[2], g: [w[3], w[4]] }]));
   const head = add(box, "summary", { textContent: "№" + o.i + " · " + (o.n || "Mijoz") + " · $" + o.u });
   add(head, "small", { textContent: o.st });
@@ -236,7 +236,7 @@ $("save").onclick = () => {
 };
 
 const d = readHash();
-const pages = { z: zayavkalar, sk: skladlar, ta: tariflar, x: xarakteristika };
+const pages = { z: buyurtmalar, sk: skladlar, ta: tariflar, x: xarakteristika };
 if (d && pages[d.p]) {
   if (tg) { tg.ready(); tg.expand(); }
   $("save").hidden = false;
