@@ -135,7 +135,7 @@ function ownCost(it) {
   found.sort((a, b) => off(a) - off(b));
   return { net: (found[0] - (it.old ? it.old - it.price : 0)) * (1 - (own.n[brand] ?? own.n[co] ?? 0) / 100), sure: found.length === 1 || off(found[0]) < 0.02 };
 }
-function ownLine(it) { // yozuvsiz "97/13.08": yonidagi odam nima ekanini bilmasin
+function ownLine(it) {
   const c = own && ownOn && ownCost(it), n = (v) => money(v).replace(/\$|\s*so'm/g, "");
   return c ? el("div", "own-line", (c.sure ? "" : "≈ ") + n(c.net) + "/" + n(it.price - c.net)) : null;
 }

@@ -75,7 +75,7 @@ main { padding: 0 10px; }
 .price { font-weight: 700; font-size: 17px; color: var(--gold); }
 .som { color: var(--hint); font-size: 12px; font-weight: 400; }
 .stock { font-size: 12px; color: var(--hint); }
-.own-line { margin-top: 3px; font-size: 12px; font-weight: 600; color: #14793a; }
+.own-line { margin-top: 3px; font-size: 12px; font-weight: 600; color: #d3122b; }
 .big .own-line { font-size: 15px; }
 
 .sheet { position: fixed; inset: 0; z-index: 10; background: #f4f7fd; overflow-y: auto; }
