@@ -8,10 +8,10 @@
 <meta property="og:title" content="AZSTORE — maishiy texnika do'koni">
 <meta property="og:description" content="Katalog, narxlar va Telegram orqali buyurtma.">
 <meta property="og:image" content="https://azizbektojimurodov001.github.io/azstore-miniapp/icon.png">
-<meta name="theme-color" content="#0a1228">
+<meta name="theme-color" content="#04369a">
 <link rel="icon" href="icon.png">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div></div></div>
@@ -61,7 +61,7 @@
     <div class="label">Buyurtma qanday beriladi</div>
     <ol>
       <li><b>Tanlang</b>Tovarni savatga qo'shing.</li>
-      <li><b>Rasmiylashtiring</b>Telegram botimiz ochiladi: ism, telefon va manzilni yozasiz.</li>
+      <li><b>Rasmiylashtiring</b>Telegram botimizda "🛍 Do'konni ochish" ni bosib, ism, telefon va manzilni yozasiz.</li>
       <li><b>Qabul qiling</b>Yetkazib berish narxi avtomatik hisoblanadi, operator buyurtmani tasdiqlaydi.</li>
     </ol>
     <a class="primary" href="https://t.me/azstore_uz_bot" target="_blank" rel="noopener">Telegram botni ochish</a>
@@ -120,6 +120,36 @@
   </div>
 </section>
 
+<section id="order" class="sheet" hidden aria-modal="true" role="dialog" aria-labelledby="f-title">
+  <button class="close" data-close>‹ Ortga</button>
+  <form id="order-form" class="pad" novalidate>
+    <h2 id="f-title">Buyurtma berish</h2>
+    <p class="hint sum"></p>
+    <label class="fld">Ismingiz<input name="n" autocomplete="name" maxlength="60" aria-describedby="e-n"></label><p id="e-n" class="err" role="alert" hidden></p>
+    <label class="fld">Telefon raqamingiz<input name="p" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="90 123 45 67" aria-describedby="e-p"></label><p id="e-p" class="err" role="alert" hidden></p>
+    <fieldset class="fld"><legend>Qanday olasiz?</legend>
+      <label class="opt"><input type="radio" name="d" value="eshik"><span>🚪 Eshik oldigacha yetkazing</span></label>
+      <label class="opt"><input type="radio" name="d" value="hovli"><span>🏡 Hovli uy, ichigacha olib kiring</span></label>
+      <label class="opt"><input type="radio" name="d" value="kop"><span>🏢 Ko'p qavatli uy, ichigacha olib kiring</span></label>
+      <label class="opt"><input type="radio" name="d" value="olib"><span>🏬 O'zim olib ketaman</span></label>
+    </fieldset>
+    <div id="f-floor" hidden><label class="fld">Nechanchi qavat<input name="f" type="number" inputmode="numeric" min="1" max="60" aria-describedby="e-f"></label><p id="e-f" class="err" role="alert" hidden></p></div>
+    <div id="f-where">
+      <label class="fld">Manzil: tuman, ko'cha, uy<input name="a" autocomplete="street-address" maxlength="300" aria-describedby="e-a"></label><p id="e-a" class="err" role="alert" hidden></p>
+      <button type="button" id="f-geo" class="ghost">📍 Turgan joyimni yuborish</button>
+      <p class="hint">Hozir uyda bo'lsangiz bosing: yetkazib berish narxi darhol hisoblanadi.</p>
+    </div>
+    <label class="fld">Izoh (ixtiyoriy)<input name="c" maxlength="500" placeholder="Masalan: kechqurun 18:00 dan keyin"></label>
+    <p id="f-info" class="hint"></p>
+    <button class="order"><span><b>Buyurtma berish</b><small class="sum"></small></span><i aria-hidden="true">➜</i></button>
+  </form>
+</section>
+
+<section id="orders" class="sheet" hidden aria-modal="true" role="dialog" aria-labelledby="o-title">
+  <button class="close" data-close>‹ Ortga</button>
+  <div class="pad"><h2 id="o-title">📦 Buyurtmalarim</h2><div id="o-list"></div></div>
+</section>
+
 <section id="dock" class="dock" aria-label="Savat" hidden>
   <div class="head">
     <button id="dock-open">🛒 <b>Savat</b> <span id="dock-n"></span></button>
@@ -129,6 +159,6 @@
   <button id="dock-go" class="order"><span><b>Buyurtmani rasmiylashtirish</b><small class="sum"></small></span><i aria-hidden="true">➜</i></button>
 </section>
 <div id="toast" class="toast" hidden></div>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>
