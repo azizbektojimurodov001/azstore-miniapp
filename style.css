@@ -234,3 +234,11 @@ main > .label { margin: 0 4px; }
 @media (min-width: 640px) { .deals-row .item { width: 180px; } }
 @media (min-width: 900px) { #c-ribbon { display: none; } } /* keng ekranda yorliq o'rnida narx ostidagi qizil blok */
 @media (prefers-reduced-motion: reduce) { .flame path, .quick .hot svg { animation: none; } }
+
+/* Telefon ranglari: kartada dumaloq tugmalar, ro'yxatda kichik nuqtalar */
+.colors { display: flex; flex-wrap: wrap; gap: 12px; padding: 8px 4px 12px; }
+.colors[hidden] { display: none; }
+.colors button { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); box-shadow: inset 0 2px 5px rgba(255,255,255,.28), inset 0 -3px 6px rgba(0,0,0,.25); }
+.colors button[aria-pressed="true"] { border-color: #0a1228; outline: 3px solid var(--gold); outline-offset: 1px; }
+.hues { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.hues i { width: 13px; height: 13px; border-radius: 50%; border: 1px solid rgba(255,255,255,.5); }

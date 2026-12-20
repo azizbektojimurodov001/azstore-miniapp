@@ -15,7 +15,7 @@ const norm = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
 
 // cat: null = bosh sahifa (bo'limlar), "" = hamma modellar, aks holda bo'lim nomi
 let DATA = { items: [], categories: [], brands: [], usd_rate: null };
-let byCode = new Map();
+let byCode = new Map(), models = 0; // models: ranglari bitta hisoblangan modellar soni
 let list = [], shown = 0, cat = null, current = null, qty = 1;
 let cart = {};
 try { cart = JSON.parse(localStorage.getItem("azstore_cart") || "{}") || {}; } catch (e) { cart = {}; }
@@ -65,6 +65,42 @@ function stockText(it) {
   return "📦 " + (it.stock_label || n);
 }
 const maxQty = (it) => onOrder(it) ? REQUEST_MAX : Math.max(0, it.stock || 0);
+
+// ---------- telefon ranglari ----------
+// Nomi oxiridagi rang -> doiracha rangi. Bitta telefonning ranglari ro'yxatda bitta kartochka bo'ladi.
+const COLORS = {
+  "qora": "#17181c", "ko'k": "#2f6fe0", "to'q sariq": "#f47a20", "kulrang": "#8b9098", "binafsha": "#8e5bd0", "yashil": "#3d9a5f", "oq": "#ffffff", "kumushrang": "#cdd2d9",
+  "tillarang": "#d9b45b", "qizil": "#d3222f", "titan": "#9a948a", "kulrang-yashil": "#8fa596", "to'q ko'k": "#1c2f66", "lavanda": "#c3b2e6", "nafarmon": "#b48fd0",
+  "to'q nafarmon": "#4d4a86", "grafit": "#3f4349", "Black": "#17181c", "White": "#ffffff",
+};
+function groupColors() {
+  const groups = new Map();
+  for (const it of DATA.items) {
+    if (!/Smartfon|Planshet/.test(it.category)) continue;
+    const cut = it.name.lastIndexOf(", "), color = it.name.slice(cut + 2);
+    if (cut < 0 || !COLORS[color]) continue;
+    const key = it.brand + "|" + it.name.slice(0, cut);
+    it.color = color;
+    if (groups.has(key)) groups.get(key).push(it); else groups.set(key, [it]);
+  }
+  for (const [key, g] of groups) {
+    if (g.length < 2) continue;
+    let n = 0; while (g.every((it) => it.code[n] && it.code[n] === g[0].code[n])) n++;
+    const head = g[0].code.slice(0, g[0].code.lastIndexOf(" ", n)); // "Redmi 17 4/128 Bl" -> "Redmi 17 4/128"
+    for (const it of g) { it.group = g; it.title = n && g[0].code.lastIndexOf(" ", n) > 0 ? head : key.slice(key.indexOf("|") + 1); }
+  }
+}
+/** Har telefondan bitta rang qoladi: eng arzoni, narxi teng bo'lsa o'z rasmi bori. */
+function oneEach(items) {
+  const best = new Map(), score = (it) => [it.price == null ? Infinity : it.price, it.image_note ? 1 : 0];
+  for (const it of items) {
+    const key = it.group || it, b = best.get(key);
+    if (!b) { best.set(key, it); continue; }
+    const [p, n] = score(it), [bp, bn] = score(b);
+    if (p < bp || (p === bp && n < bn)) best.set(key, it);
+  }
+  return [...best.values()];
+}
 
 // ---------- tan narx (faqat admin) ----------
 // Foizlar bu ochiq faylda yo'q: bot admin tugmasi havolasining # qismida beradi va ular faqat shu qurilmada saqlanadi.
@@ -125,18 +161,18 @@ function applyFilter() {
   $("filters").hidden = home;
   $("logo").hidden = !home; $("title").classList.toggle("sr", home); // bosh sahifada nom o'rnida logotip
   $("title").textContent = home ? "AZSTORE" : cat === null ? "Qidiruv" : catName();
-  const sales = DATA.items.filter((it) => inCat(it) && (!brand || it.brand === brand) && onSale(it)).length;
+  const sales = oneEach(DATA.items.filter((it) => inCat(it) && (!brand || it.brand === brand) && onSale(it))).length;
   $("sale").hidden = cat === "@sale"; $("sale").setAttribute("aria-pressed", String(saleOnly)); $("sale-n").textContent = sales || "";
-  list = home ? [] : DATA.items.filter((it) =>
+  list = home ? [] : oneEach(DATA.items.filter((it) =>
     (!saleOnly || onSale(it)) && inCat(it) && (!brand || it.brand === brand) &&
-    (!q || norm(it.code).includes(q) || norm(it.name).includes(q) || words.every((w) => norm(it.code + "|" + it.name).includes(w))));
+    (!q || norm(it.code).includes(q) || norm(it.name).includes(q) || words.every((w) => norm(it.code + "|" + it.name).includes(w)))));
   list.sort((a, b) => (a.price == null) - (b.price == null) || a.price - b.price); // oltin qoida: arzondan qimmatga, narxsizlar oxirida
   if (sort === "down") list.sort((a, b) => (b.price == null ? -1 : b.price) - (a.price == null ? -1 : a.price));
   else if (sort === "stock") list.sort((a, b) => (maxQty(b) > 0 && !onOrder(b)) - (maxQty(a) > 0 && !onOrder(a)));
   chips();
   fill($("grid"));
   shown = 0;
-  $("count").textContent = (home ? DATA.items.length : list.length) + " ta model" + (home && rateText() ? " · " + rateText() : "");
+  $("count").textContent = (home ? models : list.length) + " ta model" + (home && rateText() ? " · " + rateText() : "");
   $("empty").hidden = home || list.length > 0;
   $("empty").textContent = saleOnly && !q ? "Bu bo'limda hozir chegirma yo'q" : LISTS[cat] && !q && !brand ? LISTS[cat][2] : "Hech narsa topilmadi";
   more();
@@ -160,7 +196,12 @@ function tile(it) {
   const price = el("div", "price", priceText(it));
   const sub = subText(it); if (sub) price.append(el("div", "som", sub));
   if (it.old) price.prepend(oldPrice(it));
-  body.append(el("div", "code", it.code), price, el("div", "stock", stockText(it)));
+  body.append(el("div", "code", it.title || it.code), price, el("div", "stock", stockText(it)));
+  if (it.group) {
+    const row = el("div", "hues"); row.setAttribute("aria-label", it.group.length + " xil rang");
+    for (const v of it.group) { const i = el("i"); i.style.background = COLORS[v.color]; row.append(i); }
+    body.append(row);
+  }
   if (onSale(it)) { box.append(ribbon(it)); b.classList.add("sale"); }
   const mine = ownLine(it); if (mine) body.append(mine);
   b.append(box, body);
@@ -170,25 +211,45 @@ function tile(it) {
 }
 
 // ---------- karta ----------
+let slides = []; // galereyadagi har rasm qaysi tovarniki (telefonda har rang alohida tovar)
 function openCard(it) {
+  const gal = $("gal"), dots = $("dots"), all = it.group || [it];
+  slides = []; const boxes = [];
+  for (const v of all) for (const src of (v.images || []).length ? v.images : [null]) {
+    const d = el("div"), p = picture(src, v.code); if (it.group) p.loading = "eager"; // rang bosilganda kutib turmasin
+    d.append(p); boxes.push(d); slides.push(v);
+  }
+  fill(gal, boxes);
+  fill(dots, slides.length > 1 && !(it.group && slides.length === all.length) ? slides.map(() => el("i")) : []);
+  fill($("c-colors"), it.group ? it.group.map((v) => {
+    const b = el("button"); b.item = v; b.style.background = COLORS[v.color];
+    b.title = v.color; b.setAttribute("aria-label", "Rangi: " + v.color);
+    b.onclick = () => { gal.scrollLeft = slides.indexOf(v) * gal.clientWidth; pick(v); };
+    return b;
+  }) : []);
+  $("c-hue").hidden = $("c-colors").hidden = !it.group;
+  $("c-specs").hidden = true;
+  pick(it);
+  show("card");
+  gal.scrollLeft = slides.indexOf(it) * gal.clientWidth; markDot();
+}
+/** Kartada shu tovarni (telefonda: shu rangni) ko'rsatadi: kod, narx, izoh, savat. */
+function pick(it) {
   current = it; qty = 1;
   seen = [it.code].concat(seen.filter((c) => c !== it.code)).slice(0, 30); localStorage.setItem("azstore_seen", JSON.stringify(seen));
   favButton();
-  const gal = $("gal"), dots = $("dots"), imgs = (it.images || []).length ? it.images : [null];
-  fill(gal, imgs.map((src) => { const d = el("div"); d.append(picture(src, it.code)); return d; }));
-  fill(dots, imgs.length > 1 ? imgs.map((_, i) => el("i", i ? "" : "on")) : []);
-  gal.scrollLeft = 0;
+  if (it.group) $("c-hue").textContent = "Rangi: " + it.color;
+  for (const b of $("c-colors").children) b.setAttribute("aria-pressed", String(b.item === it));
   $("c-note").textContent = it.image_note ? "🖼 " + it.image_note : ""; $("c-note").hidden = !it.image_note;
   $("c-code").textContent = it.code;
   $("c-name").textContent = it.name || "";
   cardPrice();
   fill($("c-ribbon"), onSale(it) ? [ribbon(it)] : []);
   $("c-stock").textContent = stockText(it);
-  const specs = $("c-specs"); specs.hidden = true; fill(specs);
+  const specs = $("c-specs"); fill(specs);
   for (const [k, v] of it.specs || []) { const tr = el("tr"); tr.append(el("td", null, k), el("td", null, v)); specs.append(tr); }
   $("c-specs-btn").hidden = !(it.specs || []).length;
   updQty();
-  show("card");
 }
 const favButton = () => $("c-fav").setAttribute("aria-pressed", String(fav.includes(current.code)));
 $("c-fav").onclick = () => {
@@ -227,9 +288,14 @@ function redraw() {
   if (current) cardPrice();
   save();
 }
-$("gal").addEventListener("scroll", () => {
+function markDot() {
   const g = $("gal"), i = Math.round(g.scrollLeft / Math.max(1, g.clientWidth));
   [...$("dots").children].forEach((d, j) => d.classList.toggle("on", j === i));
+  return slides[i];
+}
+$("gal").addEventListener("scroll", () => {
+  const it = markDot();
+  if (it && it !== current && !$("card").hidden) pick(it); // surib boshqa rangga o'tildi: narxi ham almashadi
 });
 // Sichqonchada surib bo'lmaydi: rasm bosilsa keyingisi chiqadi
 $("gal").onclick = () => { const g = $("gal"), n = g.scrollLeft + g.clientWidth * 1.5; g.scrollLeft = n > g.scrollWidth ? 0 : g.scrollLeft + g.clientWidth; };
@@ -376,10 +442,10 @@ function catRow(emoji, label, n, val, pic) {
 }
 function catRows() {
   const n = {};
-  for (const it of DATA.items) n[it.category] = (n[it.category] || 0) + 1;
+  for (const it of oneEach(DATA.items)) n[it.category] = (n[it.category] || 0) + 1;
   return sorted()
     .map((c) => catRow(c.split(" ")[0], bare(c), n[c], c, "cats/" + c.toLowerCase().replace(/[^a-z]/g, "") + ".webp"))
-    .concat(catRow("🛒", "Hamma modellar", DATA.items.length, ""));
+    .concat(catRow("🛒", "Hamma modellar", models, ""));
 }
 const sorted = () => DATA.categories.slice().sort((a, b) => rank(a) - rank(b) || bare(a).localeCompare(bare(b)));
 // Tepadagi uzunasiga qator: yon menyudagi bo'limlarning o'zi
@@ -402,7 +468,7 @@ function goCat(val) {
 /** Bo'limdagi brendlar (modeli ko'pi tepada); tepadagi ro'yxat ham shular bilan to'ladi. */
 function brandOptions() {
   const m = new Map();
-  for (const it of DATA.items) if (it.brand && inCat(it)) {
+  for (const it of oneEach(DATA.items.filter(inCat))) if (it.brand) {
     const b = m.get(it.brand) || { name: it.brand, n: 0 };
     b.n++;
     m.set(it.brand, b);
@@ -437,7 +503,7 @@ function setup() {
   fill($("home"), catRows());
   const h = new Date().getHours();
   $("hello").textContent = h < 5 ? "Xayrli tun" : h < 11 ? "Xayrli tong" : h < 18 ? "Xayrli kun" : "Xayrli kech";
-  $("stat").textContent = DATA.items.length + " ta model · " + DATA.brands.length + " ta brend";
+  $("stat").textContent = models + " ta model · " + DATA.brands.length + " ta brend";
   deals();
   brandOptions();
 }
@@ -490,6 +556,6 @@ fetch("catalog.json", { cache: "no-cache" })
   .then((d) => {
     try {
       DATA = d; byCode = new Map(d.items.map((it) => [it.code, it]));
-      applyPromos(); setup(); curButtons(); ownButtons(); applyFilter(); save();
+      applyPromos(); groupColors(); models = oneEach(d.items).length; setup(); curButtons(); ownButtons(); applyFilter(); save();
     } catch (e) { showError("chizish", e); }
   }, (e) => showError("yuklash", e));
