@@ -38,7 +38,6 @@ const inSom = () => uzs && DATA.usd_rate > 0;
 const money = (v) => inSom() ? fmtSom(v * DATA.usd_rate) : fmtUsd(v);
 const money2 = (v) => !DATA.usd_rate ? "" : inSom() ? fmtUsd(v) : fmtSom(v * DATA.usd_rate);
 const both = (v) => money(v) + (DATA.usd_rate ? " (" + money2(v) + ")" : "");
-const rateText = () => DATA.usd_rate ? "1 $ = " + fmtSom(DATA.usd_rate) : "";
 const SOON = "🔜 Tez kunda";
 function priceText(it) {
   if (it.kind === "request") return "💬 So'rov";
@@ -178,7 +177,7 @@ function applyFilter() {
   chips();
   fill($("grid"));
   shown = 0;
-  $("count").textContent = (home ? models : list.length) + " ta model" + (home && rateText() ? " · " + rateText() : "");
+  $("count").textContent = (home ? models : list.length) + " ta model";
   $("empty").hidden = home || list.length > 0;
   $("empty").textContent = saleOnly && !q ? "Bu bo'limda hozir chegirma yo'q" : LISTS[cat] && !q && !brand ? LISTS[cat][2] : "Hech narsa topilmadi";
   more();
@@ -386,7 +385,6 @@ function renderCart() {
   if (t.real) tot.append(el("div", null, "Jami: " + both(t.real)));
   if (t.est) tot.append(el("div", null, "Taxminiy qism: ≈ " + both(t.est)));
   if (t.req) tot.append(el("div", null, "Narxi so'rov bo'yicha: " + t.req + " ta tovar"));
-  if (!empty && rateText()) tot.append(el("div", "hint", "Bugungi kurs: " + rateText()));
   if (!empty) tot.append(el("div", "hint", "Yetkazib berish narxi avtomatik hisoblanadi."));
   $("checkout").disabled = empty;
   $("cart-note").textContent = inTelegram ? "" : "Buyurtma Telegram'da qabul qilinadi. Tugma @azstore_uz_bot ni ochadi, u yerda \"🛍 Do'konni ochish\" ni bosing.";

@@ -264,3 +264,8 @@ main > .label { margin: 0 4px; }
 .ord-it { font-size: 14px; }
 .ord .price { margin-top: 8px; }
 .ord .ghost { min-height: 44px; }
+
+/* Ijtimoiy tarmoqlar: logotipi bilan */
+#foot .soc { display: grid; gap: 8px; margin-top: 12px; }
+#foot .soc a { display: flex; align-items: center; gap: 12px; min-height: 52px; margin: 0; padding: 8px 14px; border-radius: 14px; border: 1px solid var(--line); background: #fff; color: var(--text); font-weight: 600; text-decoration: none; }
+#foot .soc svg { flex: none; width: 30px; height: 30px; stroke: none; }

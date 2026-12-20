@@ -6,6 +6,8 @@ const $ = (id) => document.getElementById(id);
 const page = $("page");
 const add = (parent, tag, props) => parent.appendChild(Object.assign(document.createElement(tag), props || {}));
 let collect = () => null;  // -> yuboriladigan obyekt yoki null
+let label = () => "Saqlash";
+let question = () => "";   // bo'sh bo'lmasa, yuborishdan oldin so'raladi
 
 function readHash() {
   const m = /[#&]d=([\w-]+)/.exec(location.hash);
@@ -24,7 +26,7 @@ function field(parent, label, value, props) {
   return i;
 }
 const isChanged = (i) => i.value.trim() !== i.dataset.old;
-const refresh = () => { $("save").disabled = !collect(); };
+const refresh = () => { $("save").disabled = !collect(); $("save").textContent = label(); };
 
 // ---------- skladlar ----------
 function skladlar(d) {
@@ -70,6 +72,109 @@ function skladlar(d) {
     });
     return e.length ? { a: "sk", e } : null;
   };
+}
+
+// ---------- zayavkalar ----------
+const som = (n) => Math.round(n).toLocaleString("ru-RU").replace(/\u00a0/g, " ") + " so'm";
+
+// Botdagi bot/delivery.py (quote, best_order) bilan bir xil hisob; yakuniy so'z botniki, farq chiqsa bot tasdiqlamaydi.
+function yolkira(stops, client, items, s, entered) {
+  const [rate, unit, minUnits, least, step, adjust, factor] = s, p = Math.PI / 180;
+  const dist = (a, b) => 12742 * Math.asin(Math.sqrt(Math.sin((b[0] - a[0]) * p / 2) ** 2
+    + Math.cos(a[0] * p) * Math.cos(b[0] * p) * Math.sin((b[1] - a[1]) * p / 2) ** 2));
+  if (stops.length > 7) return null;  // shortcut: 7 tadan ko'p skladda tartibni faqat bot hisoblaydi
+  let best = null;
+  (function walk(done, left, len) {
+    if (!left.length) {
+      const total = len + dist(done[done.length - 1].g, client);
+      if (!best || total < best.len) best = { len: total, order: done };
+      return;
+    }
+    left.forEach((w, i) => walk([...done, w], left.filter((_, j) => j !== i), len + (done.length ? dist(done[done.length - 1].g, w.g) : 0)));
+  })([], stops, 0);
+  const km = entered ? entered[0] : Math.round(best.len * factor * 10) / 10;
+  const units = items.reduce((a, [qty, kg, m3]) => a + qty * Math.max(0.1, 0.5 * (kg / 50) + 0.5 * (m3 / 0.3)), 0);
+  const raw = km * (rate + unit * Math.max(units, minUnits)) * (1 + adjust / 100);
+  return { km, order: best.order, som: Math.max(least, Math.ceil(raw / step - 1e-9) * step) + (entered ? entered[1] : 0) };
+}
+
+function zayavkalar(d) {
+  add(page, "h1", { textContent: "📥 Zayavkalar: " + d.n });
+  add(page, "p", { className: "hint", textContent: "Holat: " + d.t + ". Yangilash uchun botda /admin ni bosing."
+    + (d.n > d.rows.length ? " Yana " + (d.n - d.rows.length) + " ta eski buyurtma botda." : "") });
+  const cards = d.rows.map((o) => zayavka(o, d));
+  cards.forEach((c) => c.box.addEventListener("toggle", () => { if (c.box.open) cards.forEach((x) => { if (x !== c) x.box.open = false; }); refresh(); }));
+  const now = () => cards.find((c) => c.box.open && c.o.e);
+  collect = () => { const c = now(); return c ? c.collect() : null; };
+  label = () => { const c = now(); return c ? c.label() : "Zayavkani oching"; };
+  question = () => now().question();
+  const first = cards.find((c) => c.o.e);
+  if (first) first.box.open = true;
+}
+
+function zayavka(o, d) {
+  const box = add(page, "details", { className: "z" }), whs = new Map(d.wh.map((w) => [w[0], { name: w[1] + (d.co[w[2]] && d.co[w[2]] !== w[1] ? " (" + d.co[w[2]] + ")" : ""), co: w[2], g: [w[3], w[4]] }]));
+  const head = add(box, "summary", { textContent: "№" + o.i + " · " + (o.n || "Mijoz") + " · $" + o.u });
+  add(head, "small", { textContent: o.st });
+  const who = add(box, "p");
+  if (o.p) add(who, "a", { href: "tel:" + o.p, textContent: "📱 " + o.p });
+  if (o.g) add(add(box, "p"), "a", { href: "https://yandex.uz/maps/?pt=" + o.g[1] + "," + o.g[0] + "&z=16", target: "_blank", rel: "noopener", textContent: "📍 Mijoz lokatsiyasi (xaritada)" });
+  if (o.a) add(box, "p", { textContent: "📍 " + o.a });
+  if (o.c) add(box, "p", { textContent: "💬 " + o.c });
+  // menejerga: faqat kod va soni, mijoz ma'lumoti ham, narx ham yo'q
+  [...new Set(o.r.map((r) => r[3]))].forEach((co) => {
+    const name = d.co[co] || "boshqa", b = add(add(box, "p"), "button", { className: "copy", type: "button", textContent: "📍 Lokatsiyani aniqlashtirish: " + name + " (nusxalash)" });
+    const text = o.r.filter((r) => r[3] === co).map((r) => r[0] + " ×" + r[1]).join("\n");
+    b.onclick = () => navigator.clipboard.writeText(text).then(() => { b.textContent = "✅ Nusxalandi, menejerga yuboring"; }, () => { b.textContent = "Nusxalanmadi: botdagi «📍 Lokatsiyani aniqlashtirish» tugmasini bosing"; });
+  });
+  const picks = o.r.map(([code, qty, usd, co, wid]) => {
+    const l = add(box, "label", { textContent: code + " × " + qty + (usd == null ? "" : " · $" + usd) });
+    const sel = add(l, "select", { disabled: !o.e });
+    add(sel, "option", { value: 0, textContent: "❓ Qaysi skladdan?" });
+    const mine = [...whs].filter(([, w]) => w.co === co);
+    (mine.length ? mine : [...whs]).forEach(([id, w]) => add(sel, "option", { value: id, textContent: w.name }));
+    if (wid && ![...sel.options].some((x) => +x.value === wid) && whs.has(wid)) add(sel, "option", { value: wid, textContent: whs.get(wid).name });
+    sel.value = whs.has(wid) ? wid : 0;
+    sel.onchange = () => { count(); refresh(); };
+    return sel;
+  });
+  const out = add(box, "div", { className: "sum" });
+  const c = { box, o };
+  if (!o.e) {
+    out.textContent = o.s ? "🚚 Yo'lkira: " + som(o.s) : "Bu buyurtmani botda davom ettiring.";
+    return c;
+  }
+  const pos = o.g ? null : field(box, "Mijoz lokatsiyasi (kenglik, uzunlik)", "", { placeholder: "41.2995, 69.2401" });
+  const tuman = field(box, "Tuman (shofyorlar guruhida faqat shu ko'rinadi)", o.d, { maxLength: 60, placeholder: "Olmaliq markazi" });
+  const ids = () => picks.map((s) => +s.value);
+  const client = () => { if (o.g) return o.g; const m = (pos.value.match(/-?\d+\.\d+/g) || []).map(Number); return m.length === 2 ? m : null; };
+  let sum = null, left = 0;
+  const count = () => {
+    left = ids().filter((x) => !x).length;
+    picks.forEach((s) => s.classList.toggle("ok", s.value !== "0"));
+    const stops = [...new Set(ids())].map((id) => whs.get(id)), g = client();
+    sum = left || !g ? null : yolkira(stops, g, o.r.map((r) => [r[1], r[5], r[6]]), d.s, o.k);
+    if (left) out.textContent = "🧮 Sklad biriktirilmagan: " + left + " ta tovar.\nHammasi belgilangach yo'lkira hisoblanadi.";
+    else if (!g) out.textContent = "📍 Mijoz lokatsiyasini yozing: usiz yo'lkira hisoblanmaydi.";
+    else if (!sum) out.textContent = "🧮 Skladlar 7 tadan ko'p: hisobni bot chiqaradi.";
+    else {
+      const share = Math.round(sum.som * d.s[7] / 100);
+      out.textContent = "🛣 " + sum.order.map((w) => w.name).join(" → ") + " → mijoz\nYo'l: ≈ " + sum.km + " km\n🚚 Yo'lkira: " + som(sum.som)
+        + "\nShofyorga " + som(sum.som - share) + ", sizga " + som(share) + (o.y ? "\n🏠 Uyga olib kirish: " + som(o.y) : "");
+    }
+  };
+  if (pos) pos.addEventListener("input", () => { count(); refresh(); });
+  const town = () => { const t = tuman.value.trim(); return t.length > 1 && !/\d{5}/.test(t); };
+  c.collect = () => {
+    if (left) return ids().some((x, i) => x !== o.r[i][4]) && left < picks.length ? { a: "z", o: o.i, w: ids(), u: o.u } : null;
+    return client() && town() ? { a: "z", o: o.i, w: ids(), u: o.u, t: tuman.value.trim(), s: sum ? sum.som : null, ...(pos ? { p: pos.value.trim() } : {}) } : null;
+  };
+  c.label = () => (left ? "💾 Saqlash (yana " + left + " ta qoldi)" : !client() ? "Lokatsiyani yozing" : !town() ? "Tumanni yozing"
+    : "✅ " + (o.q ? "Narx va yo'lkirani tasdiqlash" : "Tasdiqlash") + (sum ? ": " + som(sum.som) : ""));
+  c.question = () => (left || !sum ? "" : "Buyurtma №" + o.i + ".\n" + (o.q ? "Tovarlar: $" + o.u + "\n" : "") + "Yo'lkira: " + som(sum.som)
+    + "\n\nMijozga yakuniy narx ketadi, nakladnoy shofyorlar guruhiga tushadi. Tasdiqlaysizmi?");
+  count();
+  return c;
 }
 
 // ---------- tariflar ----------
@@ -124,11 +229,14 @@ async function xarakteristika() {
 $("save").onclick = () => {
   const body = JSON.stringify(collect());
   if (new TextEncoder().encode(body).length > 4096) return tg.showAlert("O'zgarish juda ko'p. Yarmini saqlab, keyin davom eting.");
-  tg.sendData(body);  // sahifa yopiladi, javob botda chiqadi
+  const send = () => tg.sendData(body);  // sahifa yopiladi, javob botda chiqadi
+  const q = question();
+  if (q) tg.showConfirm(q, (yes) => { if (yes) send(); });
+  else send();
 };
 
 const d = readHash();
-const pages = { sk: skladlar, ta: tariflar, x: xarakteristika };
+const pages = { z: zayavkalar, sk: skladlar, ta: tariflar, x: xarakteristika };
 if (d && pages[d.p]) {
   if (tg) { tg.ready(); tg.expand(); }
   $("save").hidden = false;

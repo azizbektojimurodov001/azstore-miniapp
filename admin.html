@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>AZSTORE</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 <style>
   main { padding: 10px 12px 100px; }
   h1 { font-size: 18px; margin: 4px 0 10px; }
@@ -20,6 +20,13 @@
   .staff, .pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; text-align: left; }
   .gone { text-decoration: line-through; opacity: .5; }
   .danger { color: #d33; min-height: 44px; }
+  select { width: 100%; margin-top: 4px; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--text); font-size: 16px; }
+  select.ok { border-color: var(--btn); background: #eef4ff; }
+  a { color: var(--btn); }
+  .z p { margin: 6px 0; overflow-wrap: anywhere; }
+  .z small { display: block; color: var(--hint); font-weight: 400; }
+  .sum { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #fff; white-space: pre-line; }
+  .copy { width: 100%; min-height: 44px; border-radius: 10px; background: var(--chip); color: var(--btn); font-weight: 600; }
   #save { position: fixed; left: 12px; right: 12px; bottom: 14px; height: 50px; border-radius: 12px; background: var(--btn); color: var(--btn-text); font-weight: 600; }
   #save:disabled { opacity: .5; }
 </style>
@@ -27,6 +34,6 @@
 <body>
 <main id="page"></main>
 <button id="save" hidden>Saqlash</button>
-<script src="admin.js?v=1"></script>
+<script src="admin.js?v=2"></script>
 </body>
 </html>
