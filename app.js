@@ -137,7 +137,7 @@ function ownCost(it) {
 }
 function ownLine(it) {
   const c = own && ownOn && ownCost(it), n = (v) => money(v).replace(/\$|\s*so'm/g, "");
-  return c ? el("div", "own-line", (c.sure ? "" : "≈ ") + n(c.net) + "/" + n(it.price - c.net)) : null;
+  return c ? el("div", "own-line", "Skladdan sotilgan: " + (c.sure ? "" : "≈ ") + n(c.net) + "/" + n(it.price - c.net)) : null;
 }
 function ownButtons() {
   document.querySelectorAll(".own").forEach((b) => { b.hidden = !own; b.textContent = ownOn ? "🙈" : "👁"; b.setAttribute("aria-pressed", String(ownOn)); });
