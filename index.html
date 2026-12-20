@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#04369a">
 <link rel="icon" href="icon.png">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div></div></div>
@@ -21,9 +21,11 @@
     <button id="menu-btn" class="sq" aria-label="Bo'limlar menyusi" aria-controls="drawer">☰</button>
     <button id="back" class="sq" aria-label="Ortga" hidden>‹</button>
     <div class="ttl"><img id="logo" src="logo.webp?v=3" alt="" width="200" height="68"><div id="title">AZSTORE</div><div id="count" class="som"></div></div>
-    <button class="own sq" aria-label="Qo'shimcha" hidden></button>
-    <button class="cur" hidden><span>$</span><span>so'm</span></button>
-    <button class="cur lang" aria-label="Til: o'zbekcha. Переключить на русский"><span>Uz</span><span>Ru</span></button>
+    <div class="tools">
+      <button class="cur" hidden><span>$</span><span>so'm</span></button>
+      <button class="own sq" aria-label="Qo'shimcha" hidden></button>
+      <button class="cur lang" aria-label="Til: o'zbekcha. Переключить на русский"><span>Uz</span><span>Ru</span></button>
+    </div>
   </div>
   <input id="q" type="search" placeholder="🔍 Kod yoki nom" autocomplete="off" aria-label="Qidiruv">
   <div id="chips" class="chips" aria-label="Bo'limlar qatori"></div>
@@ -103,7 +105,7 @@
   <div class="pad">
     <div id="c-code" class="code"></div>
     <div id="c-name" class="name"></div>
-    <div class="c-pr"><div id="c-price" class="price big"></div><button class="own sq" aria-label="Qo'shimcha" hidden></button><button class="cur" hidden><span>$</span><span>so'm</span></button></div>
+    <div class="c-pr"><div id="c-price" class="price big"></div><div class="tools"><button class="cur" hidden><span>$</span><span>so'm</span></button><button class="own sq" aria-label="Qo'shimcha" hidden></button></div></div>
     <div id="c-hue" class="stock" aria-live="polite" hidden></div>
     <div id="c-colors" class="colors" role="group" aria-label="Rangni tanlang" hidden></div>
     <div id="c-deal" class="deal" hidden></div>
