@@ -104,6 +104,11 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .cur { flex: none; display: flex; height: 40px; padding: 3px; border-radius: 12px; background: var(--bg2); font-size: 14px; font-weight: 600; }
 .cur span { display: flex; align-items: center; padding: 0 11px; border-radius: 9px; color: var(--hint); }
 .cur:not([aria-pressed="true"]) span:first-child, .cur[aria-pressed="true"] span:last-child { background: var(--btn); color: var(--btn-text); }
+/* telefonda joy tor: faqat o'tish mumkin bo'lgan til ko'rinadi */
+@media (max-width: 639px) {
+  #top .lang:not([aria-pressed="true"]) span:first-child, #top .lang[aria-pressed="true"] span:last-child { display: none; }
+  #top .lang span { color: #fff; }
+}
 .ghost { margin: 12px 0 4px; padding: 10px 14px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); }
 .specs { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
 .specs td { padding: 5px 4px; border-bottom: 1px solid var(--bg2); vertical-align: top; }
