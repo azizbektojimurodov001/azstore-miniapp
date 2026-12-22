@@ -228,6 +228,10 @@ main > .label { margin: 0 4px; }
 .sale-btn { flex: none; min-height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--red-line); background: #fff; color: #b3122f; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .sale-btn[aria-pressed="true"] { background: var(--red-fill); color: #fff; }
 @media (max-width: 480px) { .row { flex-wrap: wrap; } .row select { flex: 1 1 40%; } .sale-btn { flex: 1 1 100%; min-height: 38px; } }
+.ny { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 16px; border-radius: 20px; background: #04369a; color: #fff; }
+.ny span { font-size: 30px; }
+.ny b { display: block; font: 700 19px/1.2 var(--serif); }
+.ny small { font-size: 14px; color: #d7e3ff; }
 .deals { margin-top: 12px; padding: 12px; border-radius: 24px; border: 1px solid transparent; background: linear-gradient(120deg, #e5202e, #b3122f); box-shadow: 0 8px 24px rgba(190,20,40,.25); }
 .deals-top { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; color: #fff; }
 .deals-top span { flex: 1; min-width: 0; }

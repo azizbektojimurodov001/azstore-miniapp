@@ -53,15 +53,18 @@ function priceText(it) {
   if (it.price == null) return T`Narxini so'rang`;
   return (it.kind === "estimate" ? "≈ " : "") + money(it.price);
 }
-// Chegirma: old eski narx (ustidan chiziladi), until oxirgi kun
-const onSale = (it) => !!it.old;
+// Chegirma: old eski narx (ustidan chiziladi), until oxirgi kun. was: umumiy (Yangi yil) chegirmasiz narx.
+// onSale faqat tovarning o'z aksiyasi: umumiy chegirma foizi hech qayerda yozilmaydi
+const onSale = (it) => !!it.old && it.was < it.old;
 const salePct = (it) => Math.round((it.old - it.price) / it.old * 100);
 /** Aksiyalarni tovarlarga qo'shadi. Muddati o'tgani, katalog hali yangilanmagan bo'lsa ham, shu kuniyoq eski narxga qaytadi. */
 function applyPromos() {
-  const today = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10); // Toshkent vaqti
+  const today = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10), sale = DATA.sale_until >= today; // Toshkent vaqti
   for (const [code, p] of Object.entries(DATA.promos || {})) {
     const it = byCode.get(code); if (!it) continue;
-    if (p.until && p.until < today) { if (p.old) it.price = p.old; } else Object.assign(it, p);
+    const was = p.was ?? p.old, ended = p.until && p.until < today, base = ended ? p.old : was;
+    it.price = sale ? Math.round(base * it.price / was * 100) / 100 : base;
+    if (it.price < p.old) Object.assign(it, { old: p.old, was: base, until: (!ended && p.until) || (sale ? DATA.sale_until : null) });
   }
 }
 const ribbon = (it) => el("span", "ribbon", "−" + salePct(it) + "%");
@@ -141,7 +144,7 @@ function ownCost(it) {
   if (!found.length) return null;
   // shortcut: bosqich chegarasida ikki javob chiqishi mumkin, butun songa yaqini olinadi; ikkalasi kasr bo'lsa "≈" qo'yiladi
   found.sort((a, b) => off(a) - off(b));
-  return { net: (found[0] - (it.old ? it.old - it.price : 0)) * (1 - (own.n[brand] ?? own.n[co] ?? 0) / 100), sure: found.length === 1 || off(found[0]) < 0.02 };
+  return { net: (found[0] - (it.old ? it.old - it.was : 0)) * (1 - (own.n[brand] ?? own.n[co] ?? 0) / 100), sure: found.length === 1 || off(found[0]) < 0.02 };
 }
 function ownLine(it) {
   const c = own && ownOn && ownCost(it);
@@ -283,7 +286,7 @@ function cardPrice() {
   const mine = ownLine(current); if (mine) $("c-price").append(mine);
   if (current.old) $("c-price").prepend(oldPrice(current));
   const deal = [];
-  if (current.old) deal.push(el("div", null, T`🔥 ${money(current.old - current.price)} tejaysiz` + (current.until ? " · " + T`${current.until.slice(8) + "." + current.until.slice(5, 7)} gacha` : "")));
+  if (current.old) deal.push(el("div", null, (onSale(current) ? "🔥 " : T`🎄 Yangi yil narxi` + ": ") + T`${money(current.old - current.price)} tejaysiz` + (current.until ? " · " + T`${current.until.slice(8) + "." + current.until.slice(5, 7)} gacha` : "")));
   fill($("c-deal"), deal); $("c-deal").hidden = !deal.length;
 }
 function curButtons() {
@@ -607,6 +610,9 @@ function setup() {
   const h = new Date().getHours();
   $("hello").textContent = h < 5 ? T`Xayrli tun` : h < 11 ? T`Xayrli tong` : h < 18 ? T`Xayrli kun` : T`Xayrli kech`;
   $("stat").textContent = T`${models} ta model` + " · " + T`${DATA.brands.length} ta brend`;
+  const day = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10), end = DATA.sale_until;
+  $("ny").hidden = !(end >= day);
+  if (end) $("ny-sub").textContent = T`Hamma narxlar tushdi` + " · " + T`${end.slice(8) + "." + end.slice(5, 7)} gacha`;
   deals();
   brandOptions();
 }
