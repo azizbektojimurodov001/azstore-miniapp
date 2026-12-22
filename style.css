@@ -197,6 +197,9 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 
 #splash { position: fixed; inset: 0; z-index: 99; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #fff; transition: opacity .25s; }
 #splash > div { position: relative; }
+#splash.ny { background: #2f5f97 url(fon-ny.webp) center / cover; }
+#splash.ny > div { z-index: 1; filter: drop-shadow(0 10px 14px rgba(2, 27, 82, .55)); }
+#splash > i { position: absolute; top: 0; border-radius: 50%; background: #fff; }
 #splash.off { opacity: 0; pointer-events: none; }
 
 .brand .hint { margin: 0; }
