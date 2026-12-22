@@ -32,7 +32,8 @@ let fav = saved("azstore_fav"), seen = saved("azstore_seen"); // faqat shu quril
 
 // Bot tugmasi havolaning # qismida beradi: p tovar, q qidiruv matni, c bo'lim va b brend (slug), o mijozning o'z buyurtmalari
 const param = (k) => { const m = new RegExp("[#&]" + k + "=([^&]*)").exec(location.hash); return m ? m[1] : ""; };
-const START = { pid: param("p"), q: param("q"), cat: param("c"), brand: param("b") };
+const START = { pid: param("p"), q: param("q"), cat: param("c"), brand: param("b"), swap: /^(\d+)\.(\w+)$/.exec(param("s")) };
+let swapFor = null; // {id: buyurtma, it: yo'q tovar}: katalog faqat shu tovar o'rniga bittasini tanlash uchun ochilgan
 const unpack = (s) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
 try { if (param("o")) localStorage.setItem("azstore_orders", JSON.stringify(unpack(param("o")))); } catch (e) { /* buzuq havola: eski ro'yxat qoladi */ }
 
@@ -130,11 +131,15 @@ try {
     history.replaceState(null, "", location.pathname + location.search); // havola nusxalansa, foizlar birga ketmasin
   }
   own = JSON.parse(localStorage.getItem("azstore_own") || "null");
+  if (own) own.b = Object.fromEntries(Object.entries(own.b).flatMap(([co, list]) => list.split("|").map((b) => [b, co]))); // bot {kompaniya: "brend|brend"} beradi
 } catch (e) { own = null; }
 /** Mijoz narxidan tan narx: ustama bosqichi topiladi, keyin bonus ayriladi. */
 function ownCost(it) {
   if (it.price == null) return null;
-  const brand = it.brand.toLowerCase(), co = own.b[brand], tiers = own.t[it.brand] || own.t[co] || own.t["7Tech"], cents = (n) => Math.round(n * 100) / 100, off = (n) => Math.abs(n - Math.round(n));
+  const known = it.kind === "estimate" && own.m && own.m[it.brand]; // praysdagi sotuv narxi: foyda dollarda
+  const m = known ? known[it.code] ?? known[it.category] ?? known["*"] : null;
+  if (m != null) return { net: (it.old || it.price) - m, sure: true };
+  const brand = it.brand.toLowerCase(), co = own.b[brand] || it.brand, tiers = own.t[it.brand] || own.t[co] || own.t["7Tech"], cents = (n) => Math.round(n * 100) / 100, off = (n) => Math.abs(n - Math.round(n));
   let lo = 0; const found = [];
   for (const [upto, pct] of tiers) {
     const c = cents((it.old || it.price) / (1 + pct / 100)); // chegirmada ustama eski narxdan hisoblangan
@@ -398,11 +403,14 @@ function updQty() {
   $("c-qty").textContent = qty;
   const none = maxQty(current) <= 0;
   $("c-add").disabled = none ? !canSend() : m <= 0;
+  $("c-minus").parentNode.hidden = !!swapFor; // soni buyurtmadagidek qoladi
+  if (swapFor) { $("c-add").disabled = none || current === swapFor.it; $("c-add").textContent = none ? T`❌ Tugagan` : T`✅ Shuni tanlash`; return; }
   $("c-add").textContent = none ? (canSend() ? T`🔔 Kelganda xabar ber` : current.kind === "soon" || current.kind === "wait" ? SOON : T`❌ Tugagan`) : m <= 0 ? T`Savatda maksimum` : T`🛒 Savatga`;
 }
 $("c-minus").onclick = () => { qty--; updQty(); };
 $("c-plus").onclick = () => { qty++; updQty(); };
 $("c-add").onclick = () => {
+  if (swapFor) return canSend() ? tg.sendData(JSON.stringify({ v: 1, l: LANG, swap: [swapFor.id, swapFor.it.code, current.code] })) : toast(T`Botdagi "🛍 Do'konni ochish" tugmasidan oching`);
   if (maxQty(current) <= 0) return tg.sendData(JSON.stringify({ v: 1, l: LANG, notify: current.code })); // ilova yopiladi, bot "xabar beramiz" deb yozadi
   if (!cart[current.code] && Object.keys(cart).length >= MAX_LINES) return toast(T`Bitta buyurtmada ko'pi bilan ${MAX_LINES} xil tovar`);
   cart[current.code] = Math.min(maxQty(current), (cart[current.code] || 0) + qty);
@@ -469,14 +477,14 @@ const codes = () => Object.keys(cart).reverse(); // oxirgi qo'shilgani tepada
 let folded = false, typing = false;
 function renderDock() {
   const t = totals(), box = $("dock-list"), y = box.scrollTop;
-  $("dock").hidden = !t.kinds;
+  $("dock").hidden = !t.kinds || !!swapFor;
   $("dock-n").textContent = t.pcs ? T`${t.pcs} dona` : "";
   fill(box, codes().map(cartLine));
   box.hidden = folded || typing; box.scrollTop = y;
   $("dock-fold").textContent = folded ? T`Ro'yxat ▴` : T`Yig'ish ▾`;
   $("dock-fold").setAttribute("aria-expanded", String(!folded));
   document.querySelectorAll(".sum").forEach((e) => { e.textContent = t.kinds ? sumText(t) : ""; });
-  document.documentElement.style.setProperty("--dock", (t.kinds ? $("dock").offsetHeight : 0) + "px"); // oxirgi kartalar panel ostida qolmasin
+  document.documentElement.style.setProperty("--dock", (!$("dock").hidden ? $("dock").offsetHeight : 0) + "px"); // oxirgi kartalar panel ostida qolmasin
 }
 $("dock-fold").onclick = () => { folded = !folded; renderDock(); };
 function renderCart() {
@@ -676,7 +684,7 @@ function askBrand(found) {
     r.onclick = () => pickBrand(val);
     return r;
   };
-  $("b-cat").textContent = catName();
+  $("b-cat").textContent = swapFor ? T`${swapFor.it.code} o'rniga: brendni tanlang` : catName();
   fill($("b-list"), [row({ n: list.length }, T`Barcha brendlar`, "")].concat(found.map((b) => row(b, T(b.name), b.name))));
   show("brands");
 }
@@ -714,7 +722,7 @@ function setup() {
   $("stat").textContent = T`${models} ta model` + " · " + T`${DATA.brands.length} ta brend`;
   const day = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10), end = DATA.sale_until;
   $("ny").hidden = !(end >= day);
-  if (end) $("ny-sub").textContent = T`Hamma narxlar tushdi` + " · " + T`${end.slice(8) + "." + end.slice(5, 7)} gacha`;
+  if (end) $("ny-sub").textContent = T`Narxlar tushdi` + " · " + T`${end.slice(8) + "." + end.slice(5, 7)} gacha`;
   deals();
   brandOptions();
 }
@@ -778,6 +786,8 @@ Promise.all([getJson("catalog.json"), ru ? getJson("catalog_ru.json").catch(() =
       applyPromos(); groupColors(); russian(names); models = oneEach(d.items).length; setup(); curButtons(); ownButtons(); applyFilter(); save();
       const it = START.pid && d.items.find((x) => x.pid === START.pid);
       const want = START.cat && { all: "", sale: "@sale", stock: "@stock" }[START.cat], c = want ?? DATA.categories.find((x) => slug(x) === START.cat);
+      const gone = START.swap && d.items.find((x) => x.pid === START.swap[2]);
+      if (gone) { swapFor = { id: Number(START.swap[1]), it: gone }; $("swap").hidden = false; $("swap-t").textContent = T`${gone.code} o'rniga boshqasini tanlang`; $("swap-b").onclick = () => goCat(gone.category); }
       if (it) openCard(it);
       else if (START.cat && c != null) {
         goCat(c);

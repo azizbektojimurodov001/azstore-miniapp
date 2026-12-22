@@ -11,7 +11,7 @@ const RU = {
   "so'm": "сум", "🔜 Tez kunda": "🔜 Скоро", "Narxlar tez kunda chiqadi": "Цены скоро появятся", "💬 So'rov": "💬 По запросу", "Narxini so'rang": "Уточните цену", "🕐 Buyurtma asosida": "🕐 Под заказ",
   "Narxi kelganda chiqadi": "Цена появится при поступлении", "❌ Tugagan": "❌ Нет в наличии", "⚡ {} dona qoldi": "⚡ Осталось {} шт.",
   "Asosiy narx: so'm. Almashtirish": "Основная цена: сум. Переключить", "Asosiy narx: raqam. Almashtirish": "Основная цена: число. Переключить",
-  "{} tejaysiz": "Экономия {}", "🎄 Yangi yil narxi": "🎄 Новогодняя цена", "Yangi yil narxlari": "Новогодние цены", "Hamma narxlar tushdi": "Все цены снижены", "{} gacha": "до {}",
+  "{} tejaysiz": "Экономия {}", "🎄 Yangi yil narxi": "🎄 Новогодняя цена", "Yangi yil narxlari": "Новогодние цены", "{} o'rniga boshqasini tanlang": "Выберите замену для {}", "{} o'rniga: brendni tanlang": "Замена для {}: выберите бренд", "✅ Shuni tanlash": "✅ Выбрать этот", "🏷 Boshqa brend": "🏷 Другой бренд", "Narxlar tushdi": "Цены снижены", "{} gacha": "до {}",
   // ro'yxatlar
   "Chegirmalar": "Скидки", "Omborda bor": "В наличии", "Sevimlilar": "Избранное", "Ko'rilganlar": "История", "Hamma modellar": "Все модели", "Qidiruv": "Поиск",
   "Hozir chegirma yo'q. Yangilari AZSTORE kanalida e'lon qilinadi": "Сейчас скидок нет. О новых сообщим в канале AZSTORE", "Hozir omborda tovar yo'q": "Сейчас товаров в наличии нет",

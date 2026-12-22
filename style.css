@@ -294,3 +294,8 @@ main > .label { margin: 0 4px; }
 #foot .soc { display: grid; gap: 8px; margin-top: 12px; }
 #foot .soc a { display: flex; align-items: center; gap: 12px; min-height: 52px; margin: 0; padding: 8px 14px; border-radius: 14px; border: 1px solid var(--line); background: #fff; color: var(--text); font-weight: 600; text-decoration: none; }
 #foot .soc svg { flex: none; width: 30px; height: 30px; stroke: none; }
+
+.swap { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 8px 8px 14px; border-radius: 14px; background: #fff; color: #0e1b33; }
+.swap[hidden] { display: none; }
+.swap b { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+.swap button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #04369a; color: #fff; font-weight: 600; }
