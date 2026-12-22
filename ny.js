@@ -2,7 +2,7 @@
 // Yangi yil bezagi: qorli logotip, haqiqiy qorli archa (archa.webp, style.css), yog'ayotgan qor. 2027-yil 1-fevraldan o'zi yo'qoladi (Yangi yil narxlari bilan birga).
 if (new Date() < new Date("2027-02-01T00:00:00+05:00")) {
   document.body.classList.add("qish");
-  const lg = document.getElementById("logo"); lg.width = 200; lg.height = 90; lg.src = "logo-ny.webp?v=1";
+  const lg = document.getElementById("logo"); lg.width = 200; lg.height = 96; lg.src = "logo-ny.webp?v=2";
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const c = document.createElement("canvas"), g = c.getContext("2d"); c.id = "qor"; c.setAttribute("aria-hidden", "true"); document.body.append(c);
     let w, h, q = [], oldin = 0;
