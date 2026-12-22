@@ -315,8 +315,65 @@ $("gal").addEventListener("scroll", () => {
   const it = markDot();
   if (it && it !== current && !$("card").hidden) pick(it); // surib boshqa rangga o'tildi: narxi ham almashadi
 });
-// Sichqonchada surib bo'lmaydi: rasm bosilsa keyingisi chiqadi
-$("gal").onclick = () => { const g = $("gal"), n = g.scrollLeft + g.clientWidth * 1.5; g.scrollLeft = n > g.scrollWidth ? 0 : g.scrollLeft + g.clientWidth; };
+// ---------- rasm to'liq ekranda: oq fon, narxsiz, yaqinlashtirib ko'rish ----------
+const PH = { i: 0, s: 1, x: 0, y: 0, pts: new Map(), move: 0, tap: 0, timer: 0 };
+const swipes = (on) => { if (inTelegram && tg.isVersionAtLeast && tg.isVersionAtLeast("7.7")) tg[on ? "enableVerticalSwipes" : "disableVerticalSwipes"](); }; // pastga surganda ilova yopilib ketmasin
+function photoFit() {
+  const g = $("p-stage"), mx = (PH.s - 1) * g.clientWidth / 2, my = (PH.s - 1) * g.clientHeight / 2;
+  PH.x = Math.max(-mx, Math.min(mx, PH.x)); PH.y = Math.max(-my, Math.min(my, PH.y));
+  if (g.firstChild) g.firstChild.style.transform = `translate(${PH.x}px, ${PH.y}px) scale(${PH.s})`;
+}
+/** Barmoq (yoki sichqoncha) ostidagi nuqta joyida qolib, rasm s martaga kattalashadi. */
+function photoZoom(s, cx, cy) {
+  s = Math.max(1, Math.min(6, s));
+  const g = $("p-stage"), k = s / PH.s, x = cx - g.clientWidth / 2, y = cy - g.clientHeight / 2;
+  PH.x = x - (x - PH.x) * k; PH.y = y - (y - PH.y) * k; PH.s = s; photoFit();
+}
+function photoButtons(on) {
+  clearTimeout(PH.timer); $("photo").classList.toggle("clean", !on);
+  if (on) PH.timer = setTimeout(() => $("photo").classList.add("clean"), 2500);
+}
+function photoGo(i) {
+  if (i < 0 || i >= slides.length) return;
+  const g = $("gal"), src = g.children[i].firstChild.src;
+  PH.i = i; PH.s = 1; PH.x = PH.y = 0;
+  const p = picture(src, slides[i].code); p.loading = "eager"; p.draggable = false; fill($("p-stage"), [p]);
+  $("p-prev").hidden = i === 0; $("p-next").hidden = i === slides.length - 1;
+  g.scrollLeft = i * g.clientWidth; // ortga qaytganda kartada ham shu rasm turadi
+}
+function openPhoto() {
+  const g = $("gal"), i = Math.round(g.scrollLeft / Math.max(1, g.clientWidth));
+  PH.pts.clear(); PH.tap = 0; show("photo"); photoGo(i); photoButtons(true); swipes(false);
+}
+$("gal").onclick = $("c-zoom").onclick = openPhoto;
+$("p-prev").onclick = () => { photoGo(PH.i - 1); photoButtons(true); };
+$("p-next").onclick = () => { photoGo(PH.i + 1); photoButtons(true); };
+(function photoTouch(g) {
+  const mid = () => { const p = [...PH.pts.values()]; return p.length < 2 ? { ...p[0], d: 0 } : { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) }; };
+  let x0 = 0;
+  g.addEventListener("pointerdown", (e) => {
+    if (e.button) return;
+    g.setPointerCapture(e.pointerId);
+    if (!PH.pts.size) { PH.move = 0; x0 = e.clientX; } else { PH.move = 99; x0 = NaN; } // ikkinchi barmoq: bosish ham, varaqlash ham emas
+    PH.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  });
+  g.addEventListener("pointermove", (e) => {
+    if (!PH.pts.has(e.pointerId)) return;
+    const a = mid(); PH.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const b = mid();
+    PH.move += Math.hypot(b.x - a.x, b.y - a.y);
+    if (a.d && b.d) photoZoom(PH.s * b.d / a.d, b.x, b.y);
+    if (PH.s > 1) { PH.x += b.x - a.x; PH.y += b.y - a.y; x0 = NaN; photoFit(); } // kattalashganda surish keyingi rasmga o'tkazmaydi
+  });
+  const up = (e) => {
+    if (!PH.pts.delete(e.pointerId) || PH.pts.size || e.type === "pointercancel") return;
+    const dx = e.clientX - x0;
+    if (PH.move > 8) { if (Math.abs(dx) > 50) photoGo(PH.i + (dx < 0 ? 1 : -1)); return; }
+    if (e.timeStamp - PH.tap < 300) { PH.tap = 0; photoButtons(false); return photoZoom(PH.s > 1 ? 1 : 2.5, e.clientX, e.clientY); }
+    PH.tap = e.timeStamp; photoButtons($("photo").classList.contains("clean"));
+  };
+  g.addEventListener("pointerup", up); g.addEventListener("pointercancel", up);
+  g.addEventListener("wheel", (e) => { e.preventDefault(); photoZoom(PH.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX, e.clientY); }, { passive: false });
+})($("p-stage"));
 $("c-specs-btn").onclick = () => { $("c-specs").hidden = !$("c-specs").hidden; };
 function updQty() {
   const m = maxQty(current) - (cart[current.code] || 0);
@@ -509,6 +566,7 @@ function hide() {
   }
   const id = layers.pop();
   $(id).hidden = true;
+  if (id === "photo") { clearTimeout(PH.timer); swipes(true); }
   if (id === "brands") { document.body.style.overflow = ""; return goCat(null); } // brend tanlanmadi: bo'limlarga qaytadi
   if (!layers.length) document.body.style.overflow = "";
   else if (layers[layers.length - 1] === "cart") renderCart();
@@ -604,7 +662,14 @@ document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => goCat(b
 $("menu-btn").onclick = openMenu;
 $("menu-close").onclick = closeMenu;
 $("shade").onclick = closeMenu;
-window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+window.addEventListener("keydown", (e) => { 
+  if (layers[layers.length - 1] === "photo") {
+    if (e.key === "Escape") return hide();
+    if (e.key === "ArrowLeft") return photoGo(PH.i - 1);
+    if (e.key === "ArrowRight") return photoGo(PH.i + 1);
+  }
+  if (e.key === "Escape") closeMenu();
+});
 function setup() {
   fill($("home"), catRows());
   const h = new Date().getHours();
