@@ -10,7 +10,7 @@ const RU = {
   // narx va qoldiq
   "so'm": "сум", "🔜 Tez kunda": "🔜 Скоро", "Narxlar tez kunda chiqadi": "Цены скоро появятся", "💬 So'rov": "💬 По запросу", "Narxini so'rang": "Уточните цену", "🕐 Buyurtma asosida": "🕐 Под заказ",
   "Narxi kelganda chiqadi": "Цена появится при поступлении", "❌ Tugagan": "❌ Нет в наличии", "⚡ {} dona qoldi": "⚡ Осталось {} шт.",
-  "Asosiy narx: so'm. Almashtirish": "Основная цена: сум. Переключить", "Asosiy narx: dollar. Almashtirish": "Основная цена: доллар. Переключить",
+  "Asosiy narx: so'm. Almashtirish": "Основная цена: сум. Переключить", "Asosiy narx: raqam. Almashtirish": "Основная цена: число. Переключить",
   "{} tejaysiz": "Экономия {}", "🎄 Yangi yil narxi": "🎄 Новогодняя цена", "Yangi yil narxlari": "Новогодние цены", "Hamma narxlar tushdi": "Все цены снижены", "{} gacha": "до {}",
   // ro'yxatlar
   "Chegirmalar": "Скидки", "Omborda bor": "В наличии", "Sevimlilar": "Избранное", "Ko'rilganlar": "История", "Hamma modellar": "Все модели", "Qidiruv": "Поиск",

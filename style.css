@@ -108,11 +108,11 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .name { margin: 4px 0 10px; font: 700 21px/1.25 var(--serif); }
 .price.big { font-size: 27px; }
 .c-pr { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-/* Asosiy valyuta: $ yoki so'm */
+/* Qaysi narx tepada: raqam yoki so'm */
 .cur { flex: none; display: flex; height: 40px; padding: 3px; border-radius: 12px; background: var(--bg2); font-size: 14px; font-weight: 600; }
 .cur span { display: flex; align-items: center; padding: 0 11px; border-radius: 9px; color: var(--hint); }
 .cur:not([aria-pressed="true"]) span:first-child, .cur[aria-pressed="true"] span:last-child { background: var(--btn); color: var(--btn-text); }
-/* $ / so'm tepada, ko'z (faqat admin) va til uning tagida */
+/* raqam / so'm tepada, ko'z (faqat admin) va til uning tagida */
 .tools { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 112px; }
 .tools .cur, .tools .sq { height: 34px; }
 .tools .cur:not(.lang) { flex: 1 0 100%; }

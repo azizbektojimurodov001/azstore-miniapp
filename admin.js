@@ -114,7 +114,7 @@ function buyurtmalar(d) {
 
 function buyurtma(o, d) {
   const box = add(page, "details", { className: "z" }), whs = new Map(d.wh.map((w) => [w[0], { name: w[1] + (d.co[w[2]] && d.co[w[2]] !== w[1] ? " (" + d.co[w[2]] + ")" : ""), co: w[2], g: [w[3], w[4]] }]));
-  const head = add(box, "summary", { textContent: "№" + o.i + " · " + (o.n || "Mijoz") + " · $" + o.u });
+  const head = add(box, "summary", { textContent: "№" + o.i + " · " + (o.n || "Mijoz") + " · " + o.u });
   add(head, "small", { textContent: o.st });
   const who = add(box, "p");
   if (o.p) add(who, "a", { href: "tel:" + o.p, textContent: "📱 " + o.p });
@@ -128,7 +128,7 @@ function buyurtma(o, d) {
     b.onclick = () => navigator.clipboard.writeText(text).then(() => { b.textContent = "✅ Nusxalandi, menejerga yuboring"; }, () => { b.textContent = "Nusxalanmadi: botdagi «📍 Lokatsiyani aniqlashtirish» tugmasini bosing"; });
   });
   const picks = o.r.map(([code, qty, usd, co, wid]) => {
-    const l = add(box, "label", { textContent: code + " × " + qty + (usd == null ? "" : " · $" + usd) });
+    const l = add(box, "label", { textContent: code + " × " + qty + (usd == null ? "" : " · " + usd) });
     const sel = add(l, "select", { disabled: !o.e });
     add(sel, "option", { value: 0, textContent: "❓ Qaysi skladdan?" });
     const mine = [...whs].filter(([, w]) => w.co === co);
@@ -171,7 +171,7 @@ function buyurtma(o, d) {
   };
   c.label = () => (left ? "💾 Saqlash (yana " + left + " ta qoldi)" : !client() ? "Lokatsiyani yozing" : !town() ? "Tumanni yozing"
     : "✅ " + (o.q ? "Narx va yo'lkirani tasdiqlash" : "Tasdiqlash") + (sum ? ": " + som(sum.som) : ""));
-  c.question = () => (left || !sum ? "" : "Buyurtma №" + o.i + ".\n" + (o.q ? "Tovarlar: $" + o.u + "\n" : "") + "Yo'lkira: " + som(sum.som)
+  c.question = () => (left || !sum ? "" : "Buyurtma №" + o.i + ".\n" + (o.q ? "Tovarlar: " + o.u + "\n" : "") + "Yo'lkira: " + som(sum.som)
     + "\n\nMijozga yakuniy narx ketadi, nakladnoy shofyorlar guruhiga tushadi. Tasdiqlaysizmi?");
   count();
   return c;

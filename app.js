@@ -38,12 +38,12 @@ try { if (param("o")) localStorage.setItem("azstore_orders", JSON.stringify(unpa
 
 // ---------- narx va qoldiq (botdagi qoidalar bilan bir xil) ----------
 const fmtSom = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (ru ? " сум" : " so'm");
-const fmtUsd = (n) => "$" + (Math.round(n * 100) / 100).toString();
-// Narxlar dollarda; so'm admin kiritgan kunlik kurs bilan. Kurs yo'q bo'lsa faqat dollar ko'rinadi.
-let uzs = localStorage.getItem("azstore_cur") === "uzs";
-const inSom = () => uzs && DATA.usd_rate > 0;
-const money = (v) => inSom() ? fmtSom(v * DATA.usd_rate) : fmtUsd(v);
-const money2 = (v) => !DATA.usd_rate ? "" : inSom() ? fmtUsd(v) : fmtSom(v * DATA.usd_rate);
+// $ belgisi hech qayerda yozilmaydi (Azizbek, 2026-12-22): asosiy narx so'mda, ikkinchisi shunchaki raqam; tugma ularning o'rnini almashtiradi
+const fmtNum = (n) => (Math.round(n * 100) / 100).toString();
+let numFirst = localStorage.getItem("azstore_num") === "1";
+const inSom = () => !numFirst && DATA.usd_rate > 0;
+const money = (v) => inSom() ? fmtSom(v * DATA.usd_rate) : fmtNum(v);
+const money2 = (v) => !DATA.usd_rate ? "" : inSom() ? fmtNum(v) : fmtSom(v * DATA.usd_rate);
 const both = (v) => money(v) + (DATA.usd_rate ? " (" + money2(v) + ")" : "");
 const SOON = T`🔜 Tez kunda`, WAIT = T`Narxlar tez kunda chiqadi`;
 function priceText(it) {
@@ -292,11 +292,11 @@ function cardPrice() {
 function curButtons() {
   document.querySelectorAll(".cur:not(.lang)").forEach((b) => {
     b.hidden = !DATA.usd_rate; b.setAttribute("aria-pressed", String(inSom()));
-    b.setAttribute("aria-label", inSom() ? T`Asosiy narx: so'm. Almashtirish` : T`Asosiy narx: dollar. Almashtirish`);
+    b.setAttribute("aria-label", inSom() ? T`Asosiy narx: so'm. Almashtirish` : T`Asosiy narx: raqam. Almashtirish`);
   });
 }
 document.querySelectorAll(".cur:not(.lang)").forEach((b) => (b.onclick = () => {
-  uzs = !uzs; localStorage.setItem("azstore_cur", uzs ? "uzs" : "usd");
+  numFirst = !numFirst; localStorage.setItem("azstore_num", numFirst ? "1" : "0");
   redraw();
 }));
 function redraw() {
