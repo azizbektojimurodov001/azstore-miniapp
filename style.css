@@ -208,6 +208,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .hero .label { margin: 0 0 6px; }
 .hero h2 { margin: 0; font-size: 27px; line-height: 1.15; }
 .hero p { margin: 8px 0 0; color: var(--hint); }
+.hero .send { margin-top: 12px; min-height: 40px; padding: 0 16px; border: 1px solid rgba(255,255,255,.45); border-radius: 20px; background: rgba(255,255,255,.14); color: #fff; font: inherit; font-weight: 600; }
 .quick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0 18px; }
 .quick button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 1px 10px; border-radius: 18px; font-size: clamp(10.5px, 2.9vw, 13px); font-weight: 600; }
 .quick svg { color: var(--accent); }
@@ -234,8 +235,10 @@ main > .label { margin: 0 4px; }
 #c-ribbon:empty { display: none; }
 #c-ribbon .ribbon { top: 74px; left: -2px; width: 230px; padding: 7px 0; transform: rotate(45deg); font-size: 20px; }
 .sale-btn { flex: none; min-height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--red-line); background: #fff; color: #b3122f; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.send-btn { border-color: var(--line); color: #04369a; }
+#b-send { margin: 0 0 14px; }
 .sale-btn[aria-pressed="true"] { background: var(--red-fill); color: #fff; }
-@media (max-width: 480px) { .row { flex-wrap: wrap; } .row select { flex: 1 1 40%; } .sale-btn { flex: 1 1 100%; min-height: 38px; } }
+@media (max-width: 480px) { .row { flex-wrap: wrap; } .row select { flex: 1 1 40%; } .sale-btn { flex: 1 1 40%; min-height: 38px; } }
 .ny { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 16px; border-radius: 20px; background: #04369a; color: #fff; }
 .ny span { font-size: 30px; }
 .ny b { display: block; font: 700 19px/1.2 var(--serif); }

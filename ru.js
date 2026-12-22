@@ -57,6 +57,8 @@ const RU = {
   "🍳 Varochnaya panellar": "🍳 Варочные панели", "🍽 Idish yuvish mashinalari": "🍽 Посудомоечные машины", "👕 Dazmollar": "👕 Утюги", "💧 Kullerlar": "💧 Кулеры", "💨 Vityajkalar": "💨 Вытяжки", "📱 Smartfonlar": "📱 Смартфоны", "📲 Planshetlar": "📲 Планшеты",
   "📹 Video kuzatuv": "📹 Видеонаблюдение", "📺 Televizorlar": "📺 Телевизоры", "🔔 Domofonlar": "🔔 Домофоны", "🔥 Duxovkalar": "🔥 Духовки", "🔥 Mikroto'lqinli pechlar": "🔥 Микроволновые печи", "🖥 Monitorlar": "🖥 Мониторы", "🚿 Suv isitgichlar": "🚿 Водонагреватели",
   "🥤 Kichik oshxona texnikasi": "🥤 Мелкая кухонная техника", "🧊 Muzlatgich kameralar": "🧊 Морозильники", "🧊 Muzlatkichlar": "🧊 Холодильники", "🧹 Changyutgichlar": "🧹 Пылесосы", "🫧 Kir yuvish mashinalari": "🫧 Стиральные машины", "🫧 Quritgichlar": "🫧 Сушильные машины",
+  "📤 Do'stlarga yuborish": "📤 Отправить друзьям", "📤 Yuborish": "📤 Поделиться", "📤 Do'stga yuborish": "📤 Отправить другу", "Do'konni do'stlarga yuborish": "Отправить магазин друзьям", "taxminiy narx": "ориентировочная цена",
+  "AZSTORE: maishiy texnika do'koni. Katalog, narxlar va buyurtma Telegramda.": "AZSTORE: магазин бытовой техники. Каталог, цены и заказ в Telegram.",
   // ranglar
   "qora": "чёрный", "ko'k": "синий", "to'q sariq": "оранжевый", "kulrang": "серый", "binafsha": "фиолетовый", "yashil": "зелёный", "oq": "белый", "kumushrang": "серебристый", "tillarang": "золотистый", "qizil": "красный", "titan": "титан",
   "kulrang-yashil": "серо-зелёный", "to'q ko'k": "тёмно-синий", "lavanda": "лавандовый", "nafarmon": "сиреневый", "to'q nafarmon": "тёмно-сиреневый", "grafit": "графит", "Black": "чёрный", "White": "белый",

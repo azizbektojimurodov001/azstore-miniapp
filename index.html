@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#04369a">
 <link rel="icon" href="icon.png?v=2">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div></div></div>
@@ -37,12 +37,13 @@
       <option value="stock">Mavjudlari avval</option>
     </select>
     <button id="sale" class="sale-btn" aria-pressed="false">🔥 Chegirma <span id="sale-n"></span></button>
+    <button id="list-send" class="sale-btn send-btn">📤 Yuborish</button>
   </div>
 </header>
 
 <main>
   <div id="intro">
-    <div class="hero"><div id="hello" class="label"></div><h2>Uyingiz uchun maishiy texnika</h2><p id="stat"></p></div>
+    <div class="hero"><div id="hello" class="label"></div><h2>Uyingiz uchun maishiy texnika</h2><p id="stat"></p><button id="shop-send" class="send">📤 Do'stlarga yuborish</button></div>
     <div id="ny" class="ny" hidden><span aria-hidden="true">🎄</span><div><b>Yangi yil narxlari</b><small id="ny-sub"></small></div></div>
     <section id="deals" class="deals" aria-labelledby="deals-t" hidden>
       <button class="deals-top" data-go="@sale"><svg class="flame" viewBox="0 0 48 48" aria-hidden="true"><path class="f1" d="M25 3c2 9 14 14 14 27a15 15 0 0 1-30 0c0-7 4-11 7-16 1 4 3 6 5 6 3-4 1-10 4-17Z"/><path class="f2" d="M24 20c1 5 8 8 8 15a8 8 0 0 1-16 0c0-4 2-6 4-9 1 2 2 3 3 3 1-2 0-5 1-9Z"/></svg><span><b id="deals-t">Chegirmadagi tovarlar</b><small id="deals-sub"></small></span><i aria-hidden="true">➜</i></button>
@@ -92,6 +93,7 @@
   <div class="pad">
     <h2 id="b-title">Qaysi brendni tanlaysiz?</h2>
     <p id="b-cat" class="hint"></p>
+    <button id="b-send" class="ghost">📤 Do'stga yuborish</button>
     <div id="b-list" class="brands"></div>
   </div>
 </section>
@@ -112,6 +114,7 @@
     <div id="c-deal" class="deal" hidden></div>
     <div id="c-stock" class="stock"></div>
     <button id="c-specs-btn" class="ghost">📋 Xarakteristika</button>
+    <button id="c-send" class="ghost">📤 Do'stga yuborish</button>
     <table id="c-specs" class="specs" hidden></table>
     <div class="buy">
       <div class="qty"><button id="c-minus" aria-label="Kamaytirish">−</button><span id="c-qty">1</span><button id="c-plus" aria-label="Ko'paytirish">+</button></div>
@@ -177,7 +180,7 @@
   <button id="dock-go" class="order"><span><b>Buyurtmani rasmiylashtirish</b><small class="sum"></small></span><i aria-hidden="true">➜</i></button>
 </section>
 <div id="toast" class="toast" hidden></div>
-<script src="ru.js?v=5"></script>
-<script src="app.js?v=30"></script>
+<script src="ru.js?v=6"></script>
+<script src="app.js?v=31"></script>
 </body>
 </html>
