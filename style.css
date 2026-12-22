@@ -299,3 +299,14 @@ main > .label { margin: 0 4px; }
 .swap[hidden] { display: none; }
 .swap b { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
 .swap button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #04369a; color: #fff; font-weight: 600; }
+
+/* Yangi yil bezagi (ny.js): 2027-02-01 gacha */
+#qor { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100lvh; z-index: 7; pointer-events: none; }
+.qish #top::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% - 5px); height: 17px; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(4,54,154,.28)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 17' preserveAspectRatio='none'%3E%3Cpath d='M0 0H240V9C234 9 232 14 222 13S208 8 200 10 188 17 178 15 164 9 154 11 142 14 132 13 120 8 110 10 98 16 88 15 74 9 64 11 52 13 42 12 28 8 20 10 8 9 0 9Z' fill='%23fff'/%3E%3C/svg%3E") repeat-x 0 0 / 240px 17px; }
+.qish .hero { position: relative; overflow: hidden; padding-bottom: 26px; }
+.qish .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 13px; background: #fff; border-radius: 60% 40% 0 0 / 100% 70% 0 0; opacity: .96; }
+.qish .hero > * { position: relative; z-index: 1; }
+.qish .hero .archa { position: absolute; right: 6px; bottom: 3px; z-index: 0; width: clamp(130px, 34%, 210px); height: auto; }
+.archa .ch { animation: miltilla 2.1s infinite; }
+@keyframes miltilla { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .archa .ch { animation: none; } }
