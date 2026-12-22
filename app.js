@@ -51,7 +51,7 @@ function priceText(it) {
   if (it.kind === "soon") return SOON;
   if (it.kind === "wait") return WAIT;
   if (it.price == null) return T`Narxini so'rang`;
-  return (it.kind === "estimate" ? "≈ " : "") + money(it.price);
+  return money(it.price);
 }
 // Chegirma: old eski narx (ustidan chiziladi), until oxirgi kun. was: umumiy (Yangi yil) chegirmasiz narx.
 // onSale faqat tovarning o'z aksiyasi: umumiy chegirma foizi hech qayerda yozilmaydi
@@ -70,7 +70,7 @@ function applyPromos() {
 const ribbon = (it) => el("span", "ribbon", "−" + salePct(it) + "%");
 const oldPrice = (it) => el("s", "old", money(it.old));
 /** Narx tagidagi ikkinchi valyuta. */
-const subText = (it) => it.price != null && DATA.usd_rate ? (it.kind === "estimate" ? "≈ " : "") + money2(it.price) : "";
+const subText = (it) => it.price != null && DATA.usd_rate ? money2(it.price) : "";
 const onOrder = (it) => it.kind === "estimate" || it.kind === "request";
 function stockText(it) {
   if (onOrder(it)) return T`🕐 Buyurtma asosida`;
@@ -415,7 +415,7 @@ function totals() {
 }
 function sumText(t) {
   const sum = t.real + t.est;
-  return [T`${t.kinds} tur`, T`${t.pcs} dona`, sum ? (t.est ? "≈ " : "") + both(sum) + (t.req ? T` + so'rov` : "") : T`narxi so'rov bo'yicha`].join(" · ");
+  return [T`${t.kinds} tur`, T`${t.pcs} dona`, sum ? both(sum) + (t.req ? T` + so'rov` : "") : T`narxi so'rov bo'yicha`].join(" · ");
 }
 // Savat qatori: pastki panelda ham, to'liq savatda ham bir xil
 function cartLine(code) {
@@ -453,7 +453,7 @@ function renderCart() {
   const tot = $("cart-total"), t = totals(), empty = !t.kinds; fill(tot);
   if (empty) tot.append(el("div", "hint", T`Savat bo'sh`));
   if (t.real) tot.append(el("div", null, T`Jami: ${both(t.real)}`));
-  if (t.est) tot.append(el("div", null, T`Taxminiy qism: ≈ ${both(t.est)}`));
+  if (t.est) tot.append(el("div", null, T`Taxminiy qism: ${both(t.est)}`));
   if (t.req) tot.append(el("div", null, T`Narxi so'rov bo'yicha: ${t.req} ta tovar`));
   if (!empty) tot.append(el("div", "hint", T`Yetkazib berish narxi avtomatik hisoblanadi.`));
   $("checkout").disabled = empty;

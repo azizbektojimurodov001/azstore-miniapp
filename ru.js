@@ -24,7 +24,7 @@ const RU = {
   "🔔 Kelganda xabar ber": "🔔 Сообщить о поступлении", "Savatda maksimum": "В корзине максимум", "🛒 Savatga": "🛒 В корзину", "Sevimlilarga qo'shildi": "Добавлено в избранное", "Sevimlilardan olindi": "Убрано из избранного",
   "Bitta buyurtmada ko'pi bilan {} xil tovar": "В одном заказе не больше {} разных товаров", "Savatga qo'shildi ✅": "Добавлено в корзину ✅",
   "{} tur": (n) => plural(n, "товар", "товара", "товаров"), "{} dona": "{} шт.", " + so'rov": " + по запросу", "narxi so'rov bo'yicha": "цена по запросу", "Kamaytirish": "Уменьшить", "Ko'paytirish": "Увеличить", "O'chirish": "Удалить",
-  "Ko'pi bilan {} dona": "Не больше {} шт.", "Ro'yxat ▴": "Список ▴", "Yig'ish ▾": "Свернуть ▾", "Savat bo'sh": "Корзина пуста", "Jami: {}": "Итого: {}", "Taxminiy qism: ≈ {}": "Ориентировочная часть: ≈ {}",
+  "Ko'pi bilan {} dona": "Не больше {} шт.", "Ro'yxat ▴": "Список ▴", "Yig'ish ▾": "Свернуть ▾", "Savat bo'sh": "Корзина пуста", "Jami: {}": "Итого: {}", "Taxminiy qism: {}": "Ориентировочная часть: {}",
   "Narxi so'rov bo'yicha: {} ta tovar": (n) => "Цена по запросу: " + plural(n, "товар", "товара", "товаров"), "Yetkazib berish narxi avtomatik hisoblanadi.": "Стоимость доставки рассчитывается автоматически.",
   "Buyurtma Telegram'da qabul qilinadi. Tugma @azstore_uz_bot ni ochadi, u yerda \"🛍 Do'konni ochish\" ni bosing.": "Заказ оформляется в Telegram. Кнопка откроет @azstore_uz_bot, там нажмите «🛍 Открыть магазин».",
   // buyurtma shakli
