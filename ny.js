@@ -1,13 +1,8 @@
 "use strict";
-// Yangi yil bezagi: qorli logotip, archalar, yog'ayotgan qor. 2027-yil 1-fevraldan o'zi yo'qoladi (Yangi yil narxlari bilan birga).
+// Yangi yil bezagi: qorli logotip, haqiqiy qorli archa (archa.webp, style.css), yog'ayotgan qor. 2027-yil 1-fevraldan o'zi yo'qoladi (Yangi yil narxlari bilan birga).
 if (new Date() < new Date("2027-02-01T00:00:00+05:00")) {
   document.body.classList.add("qish");
   const lg = document.getElementById("logo"); lg.width = 200; lg.height = 90; lg.src = "logo-ny.webp?v=1";
-  // bosh sahifadagi ko'k kartaning burchagida qor bosgan archalar
-  const archa = (x, k, c) => `<g transform="translate(${x},${120 - 100 * k}) scale(${k})"><path d="M-5 92h10v10h-10z" fill="#4a2f1b"/>` + [[62, 34, 32], [36, 27, 28], [12, 19, 24]].map(([y, w, h]) =>
-    `<path d="M0 ${y - 4}L${w} ${y + h}Q0 ${y + h + 7} ${-w} ${y + h}Z" fill="${c}"/><path d="M0 ${y - 4}L${w * .5} ${y + h * .52}q${-w * .16} 8 ${-w * .3} 1 ${-w * .2} 9 ${-w * .4} 0 ${-w * .16} 7 ${-w * .3} -1Z" fill="#fff"/>`).join("") + "</g>";
-  const chiroq = [[96, 52, "#ffd34d"], [116, 66, "#fff"], [90, 80, "#9fd60a"], [120, 92, "#ffd34d"], [101, 100, "#fff"], [84, 104, "#ffd34d"]].map(([x, y, c], i) => `<circle class="ch" style="animation-delay:${i * .35}s" cx="${x}" cy="${y}" r="2.600" fill="${c}"/>`).join("");
-  document.querySelector(".hero").insertAdjacentHTML("beforeend", `<svg class="archa" viewBox="0 0 170 128" aria-hidden="true">${archa(40, .62, "#0f6b46")}${archa(146, .72, "#0f6b46")}${archa(102, 1.050, "#15804f")}${chiroq}<ellipse cx="96" cy="129" rx="78" ry="13" fill="#fff"/></svg>`);
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const c = document.createElement("canvas"), g = c.getContext("2d"); c.id = "qor"; c.setAttribute("aria-hidden", "true"); document.body.append(c);
     let w, h, q = [], oldin = 0;
