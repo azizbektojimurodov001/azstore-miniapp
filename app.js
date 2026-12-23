@@ -25,7 +25,9 @@ let DATA = { items: [], categories: [], brands: [], usd_rate: null };
 let byCode = new Map(), models = 0; // models: ranglari bitta hisoblangan modellar soni
 let list = [], shown = 0, cat = null, current = null, qty = 1;
 let cart = {};
-try { cart = JSON.parse(localStorage.getItem("azstore_cart") || "{}") || {}; } catch (e) { cart = {}; }
+const forClient = /[#&]m=1/.test(location.hash); // admin mijoz nomidan buyurtma ochyapti: savati alohida, shakl mijozniki
+const CART = forClient ? "azstore_cart_m" : "azstore_cart";
+try { cart = JSON.parse(localStorage.getItem(CART) || "{}") || {}; } catch (e) { cart = {}; }
 
 const saved = (key) => { try { const a = JSON.parse(localStorage.getItem(key)); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
 let fav = saved("azstore_fav"), seen = saved("azstore_seen"); // faqat shu qurilmada
@@ -123,16 +125,32 @@ function oneEach(items) {
 // ---------- tan narx (faqat admin) ----------
 // Foizlar bu ochiq faylda yo'q: bot admin tugmasi havolasining # qismida beradi va ular faqat shu qurilmada saqlanadi.
 let own = null, ownOn = false; // har ochilganda yopiq turadi
+function loadOwn() {
+  try {
+    own = JSON.parse(localStorage.getItem("azstore_own") || "null");
+    if (own) own.b = Object.fromEntries(Object.entries(own.b).flatMap(([co, list]) => list.split("|").map((b) => [b, co]))); // bot {kompaniya: "brend|brend"} beradi
+  } catch (e) { own = null; }
+}
 try {
   const m = /[#&]a=([\w-]+)/.exec(location.hash);
   if (m) {
     const bin = atob(m[1].replace(/-/g, "+").replace(/_/g, "/"));
     localStorage.setItem("azstore_own", new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
-    history.replaceState(null, "", location.pathname + location.search); // havola nusxalansa, foizlar birga ketmasin
+    history.replaceState(null, "", location.pathname + location.search + location.hash.replace(/([#&])a=[\w-]+&?/, "$1")); // havola nusxalansa, foizlar birga ketmasin
   }
-  own = JSON.parse(localStorage.getItem("azstore_own") || "null");
-  if (own) own.b = Object.fromEntries(Object.entries(own.b).flatMap(([co, list]) => list.split("|").map((b) => [b, co]))); // bot {kompaniya: "brend|brend"} beradi
-} catch (e) { own = null; }
+} catch (e) { /* buzuq havola: eski kalit qoladi */ }
+loadOwn();
+// Do'kon tugmasi adminda siqilgan bo'lak beradi: ko'z tugmasi qoidasi va ⚙️ Parametrlar (admin.html shu oynaning o'zida ochadi)
+(async () => {
+  const m = /[#&]s=([\w-]+)/.exec(location.hash);
+  if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search + location.hash.replace(/([#&])s=[\w-]+&?/, "$1"));
+  const bytes = Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))).text();
+  localStorage.setItem("azstore_own", JSON.stringify(JSON.parse(text).rule));
+  sessionStorage.setItem("azstore_set", text);
+  loadOwn(); ownButtons();
+})().catch(() => {});
 /** Mijoz narxidan tan narx: ustama bosqichi topiladi, keyin bonus ayriladi. */
 function ownCost(it) {
   if (it.price == null) return null;
@@ -158,8 +176,14 @@ function ownLine(it) {
 function ownButtons() {
   document.querySelectorAll(".own").forEach((b) => { b.hidden = !own; b.textContent = ownOn ? "🙈" : "👁"; b.setAttribute("aria-pressed", String(ownOn)); });
 }
+/** Kalit eskirgan yoki ilova bot tugmasidan ochilmagan: bot yangi tugmalarni o'zi beradi. */
+function askKey() {
+  const url = BOT + "?start=admin";
+  toast("Botda START ni bosing va do'konni yangi tugmadan oching");
+  setTimeout(() => inTelegram ? tg.openTelegramLink(url) : (location.href = url), 1500);
+}
 document.querySelectorAll(".own").forEach((b) => (b.onclick = () => {
-  if (!ownOn && own.v !== DATA.rule) return toast("Ustama o'zgargan. Botda /admin → 🔒 Katalog tugmasidan qayta oching");
+  if (!ownOn && own.v !== DATA.rule) return askKey();
   ownOn = !ownOn;
   redraw();
 }));
@@ -421,7 +445,7 @@ $("c-add").onclick = () => {
 // ---------- savat ----------
 function save() {
   for (const c of Object.keys(cart)) if (!byCode.has(c) || !(cart[c] > 0)) delete cart[c];
-  localStorage.setItem("azstore_cart", JSON.stringify(cart));
+  localStorage.setItem(CART, JSON.stringify(cart));
   renderDock();
   $("back").hidden = atHome();
   if (!inTelegram) return browserBack();
@@ -512,7 +536,7 @@ const canSend = () => inTelegram && typeof tg.sendData === "function";
 let geo = null; // [lat, lon]
 const form = $("order-form");
 function openOrder() {
-  let me = {}; try { me = JSON.parse(localStorage.getItem("azstore_me")) || {}; } catch (e) { /* birinchi buyurtma */ }
+  let me = {}; if (!forClient) try { me = JSON.parse(localStorage.getItem("azstore_me")) || {}; } catch (e) { /* birinchi buyurtma */ }
   for (const k of ["n", "p", "a", "f"]) if (!form.elements[k].value && me[k]) form.elements[k].value = me[k];
   if (me.d && !form.elements.d.value) form.elements.d.value = me.d;
   if (!form.elements.d.value) form.elements.d.value = "eshik";
@@ -553,20 +577,29 @@ form.onsubmit = (ev) => {
   const v = (k) => form.elements[k].value.trim(), how = v("d"), digits = v("p").replace(/\D/g, ""), floor = Number(v("f"));
   const bad = [["n", v("n").length < 2 ? T`Ismingizni yozing` : ""],
     ["p", digits.length === 9 || (digits.length === 12 && digits.startsWith("998")) ? "" : T`Raqamni to'liq yozing: 90 123 45 67`],
+    ["u", forClient && v("u") && !/^@?\w{5,32}$/.test(v("u")) ? "Username xato. Masalan: @ali_valiyev" : ""],
     ["a", how !== "olib" && !geo && v("a").length < 3 ? T`Manzilni yozing yoki joylashuvni yuboring` : ""],
     ["f", how === "kop" && !(Number.isInteger(floor) && floor >= 1 && floor <= 60) ? T`Qavatni yozing` : ""]].filter(([k, t]) => formError(k, t));
   if (bad.length) return form.elements[bad[0][0]].focus();
   const lines = Object.entries(cart).filter(([c, q]) => byCode.has(c) && q > 0).slice(0, MAX_LINES);
   const o = { n: v("n"), p: v("p"), d: how, c: v("c") };
+  if (forClient) o.u = v("u");
   if (how !== "olib") { o.a = v("a"); if (geo) o.g = geo.map((x) => Math.round(x * 1e6) / 1e6); }
   if (how === "kop") o.f = floor;
-  const payload = JSON.stringify({ v: 1, l: LANG, cart: lines, o });
+  const payload = JSON.stringify({ v: 1, l: LANG, cart: lines, o, ...(forClient && { m: 1 }) });
   if (!canSend()) return toast(T`Botdagi "🛍 Do'konni ochish" tugmasidan oching`);
   if (new Blob([payload]).size > 4096) return toast(T`Savat juda katta: bir nechta tovarni olib tashlang`);
-  localStorage.setItem("azstore_me", JSON.stringify({ n: o.n, p: o.p, d: how, a: v("a"), f: v("f") }));
+  if (!forClient) localStorage.setItem("azstore_me", JSON.stringify({ n: o.n, p: o.p, d: how, a: v("a"), f: v("f") }));
   cart = {}; save();
   tg.sendData(payload); // ilova yopiladi, buyurtma raqami va dostavka narxi bot xabari bo'lib keladi
 };
+
+if (forClient) { // faqat admin ko'radi, shuning uchun o'zbekcha
+  $("swap").hidden = false; $("swap-b").hidden = true; $("swap-t").textContent = "👤 Mijoz nomidan buyurtma";
+  $("f-title").textContent = "👤 Mijoz nomidan buyurtma"; $("f-user").hidden = false;
+  form.elements.n.previousSibling.textContent = "Mijozning ismi"; form.elements.p.previousSibling.textContent = "Mijozning telefon raqami";
+  $("f-geo").nextElementSibling.textContent = "Faqat hozir mijozning uyida bo'lsangiz bosing. Lokatsiyani keyin botda ham qo'shsa bo'ladi.";
+}
 
 // ---------- buyurtmalarim ----------
 /** Botdan kelgan holat va dostavka qatori (bot/texts.py ORDER_STATUS, order_delivery): har doim o'zbekcha keladi. */
@@ -693,7 +726,8 @@ function menuLinks() {
   const row = (icon, label, go) => { const b = el("button", "cat"); b.append(el("div", "ico", icon), el("div", "txt", label), el("span", "arr", "›")); b.onclick = go; return b; };
   const link = (url) => () => { if (inTelegram && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank"); };
   return [el("div", "label", T`Yana`), row("📦", T`Buyurtmalarim`, openOrders), row("❤️", T`Sevimlilar`, () => goCat("@fav")), row("📤", T`Do'konni do'stlarga yuborish`, shareShop),
-    row("📣", T`AZSTORE kanali va aloqa`, link("https://t.me/azstoreuz"))];
+    row("📣", T`AZSTORE kanali va aloqa`, link("https://t.me/azstoreuz"))]
+    .concat(own && !forClient ? row("⚙️", "Parametrlar", () => { if (sessionStorage.getItem("azstore_set")) location.href = "admin.html#hub"; else askKey(); }) : []); // faqat admin qurilmasida
 }
 function closeMenu() {
   if ($("drawer").hidden) return;

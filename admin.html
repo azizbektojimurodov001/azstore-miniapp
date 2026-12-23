@@ -18,6 +18,9 @@
   summary { padding: 13px 0; font-weight: 600; cursor: pointer; }
   details[open] { padding-bottom: 10px; }
   .staff, .pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; text-align: left; }
+  .check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-size: 16px; color: var(--text); }
+  .check.danger { color: #d33; }
+  .check input { width: 22px; height: 22px; margin: 0; flex: none; }
   .gone { text-decoration: line-through; opacity: .5; }
   .danger { color: #d33; min-height: 44px; }
   select { width: 100%; margin-top: 4px; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--text); font-size: 16px; }
@@ -34,6 +37,6 @@
 <body>
 <main id="page"></main>
 <button id="save" hidden>Saqlash</button>
-<script src="admin.js?v=4"></script>
+<script src="admin.js?v=5"></script>
 </body>
 </html>

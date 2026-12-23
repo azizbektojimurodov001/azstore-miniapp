@@ -9,12 +9,12 @@ let collect = () => null;  // -> yuboriladigan obyekt yoki null
 let label = () => "Saqlash";
 let question = () => "";   // bo'sh bo'lmasa, yuborishdan oldin so'raladi
 
-function readHash() {
+async function readHash() {
   const m = /[#&]d=([\w-]+)/.exec(location.hash);
   if (!m) return null;
   try {
-    const bin = atob(m[1].replace(/-/g, "+").replace(/_/g, "/"));
-    return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+    const bytes = Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+    return await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))).json();
   } catch (e) { return null; }
 }
 
@@ -235,11 +235,159 @@ $("save").onclick = () => {
   else send();
 };
 
-const d = readHash();
+// ---------- ⚙️ parametrlar (ilova menyusidan ochiladi) ----------
+const send = (o) => tg.sendData(JSON.stringify(o));
+const ask = (q, go) => tg.showConfirm(q, (yes) => { if (yes) go(); });
+const row = (parent, text, go) => { add(parent, "button", { className: "pick", type: "button", textContent: text }).onclick = go; };
+const note = (text) => add(page, "p", { className: "hint", textContent: text });
+
+function hub({ hub: h, sk, ta }) {
+  add(page, "h1", { textContent: "⚙️ Parametrlar" });
+  const debt = h.m.reduce((s, m) => s + Math.max(0, m[6] - m[7]), 0), box = add(page, "div", { className: "flat" });
+  const to = (hash) => () => { location.hash = hash; };
+  row(box, "👥 Menejerlar va brendlar (" + h.m.length + ")", to("hub-m"));
+  row(box, "💵 Pul hisobi: qarz " + som(debt), to("hub-pul"));
+  row(box, "🚚 Shofyorlar (" + h.k.filter((k) => k[3]).length + ")", to("hub-k"));
+  if (sk) row(box, "🏬 Skladlar (" + sk.rows.length + ")", to("hub-sk"));
+  if (ta) row(box, "💰 Yetkazib berish tariflari", to("hub-ta"));
+  row(box, "💱 Bugungi kurs: " + (h.u ? som(h.u) : "kiritilmagan"), to("hub-u"));
+  if (h.ad) row(box, "🔑 Adminlar (" + (h.ad.length + 1) + ")", to("hub-ad"));
+  row(box, "✏️ Tovar xarakteristikasi", to("hub-x"));
+  note("Botda ochiladi (ilova yopiladi):");
+  const bot = add(page, "div", { className: "flat" });
+  [["📥 Buyurtmalar", "buyurtma"], ["📅 Tarix", "tarix"], ["🚚 Ochiq reyslar", "reys"], ["📊 Bugungi hisobot", "hisobot"], ["📈 Yillik sarhisob", "yil"]].forEach(([t, c]) => row(bot, t, () => send({ a: "go", c })));
+  note("Ma'lumot " + h.t + " holatiga. Har saqlashdan keyin yangilanadi.");
+}
+
+function menejerlar({ hub: h }) {
+  add(page, "h1", { textContent: "👥 Menejerlar va brendlar" });
+  const owner = {}, cards = [];
+  h.m.forEach((m) => m[4].forEach((b) => { owner[b] = m; }));
+  const free = Object.values(h.co).flat().filter((b) => !owner[b]);
+  if (free.length) note("Menejeri yo'q brendlar: " + free.join(", "));
+  const card = (id, name, co, phone, mine, linked) => {
+    const box = add(page, "details"), c = { id, b: {} };
+    add(box, "summary", { textContent: id ? (linked ? "✅ " : "⏳ ") + name + " (" + co + ")" : "➕ Yangi menejer" });
+    if (id && !linked) add(box, "small", { className: "hint", textContent: "Botga hali ulanmagan: havolani yuboring" });
+    c.n = field(box, "Ismi", name, { maxLength: 40 });
+    c.p = field(box, "Telefoni", phone, { inputMode: "tel", placeholder: "90 123 45 67" });
+    if (!id) {
+      const s = add(add(box, "label", { textContent: "Kompaniyasi" }), "select");
+      ["", ...Object.keys(h.co)].forEach((x) => add(s, "option", { value: x, textContent: x || "Tanlang" }));
+      s.onchange = () => { c.b = {}; brands(s.value); refresh(); };
+      c.c = s;
+    }
+    const list = add(box, "div");
+    const brands = (company) => {
+      list.textContent = "";
+      (h.co[company] || []).forEach((b) => {
+        const had = mine.includes(b), l = add(list, "label", { className: "check" });
+        const i = add(l, "input", { type: "checkbox", checked: had });
+        add(l, "span", { textContent: b + (!had && owner[b] ? " (hozir: " + owner[b][1] + ")" : "") });
+        i.onchange = () => { if (i.checked === had) delete c.b[b]; else c.b[b] = +i.checked; refresh(); };
+      });
+    };
+    brands(co);
+    if (id) {
+      const flag = (key, text, cls) => {
+        const l = add(box, "label", { className: "check" + (cls || "") }), i = add(l, "input", { type: "checkbox" });
+        add(l, "span", { textContent: text });
+        i.onchange = () => { c[key] = i.checked; refresh(); };
+      };
+      flag("r", "🔄 O'rniga boshqa odam (ismini yuqoriga yozing, eskisi uziladi)");
+      flag("l", "🔗 Botga ulanish havolasini berish");
+      flag("d", "🗑 Menejerni o'chirish", " danger");
+    }
+    cards.push(c);
+  };
+  h.m.forEach(([id, name, co, phone, mine, linked]) => card(id, name, co, phone, mine, linked));
+  card(0, "", "", "", []);
+  collect = () => {
+    const m = [];
+    cards.forEach((c) => {
+      const o = { i: c.id };
+      if (c.d) o.d = 1;
+      else {
+        if (c.r && !isChanged(c.n)) return; // o'rniga odam: yangi ism yozilmaguncha saqlanmaydi
+        if (!c.id && !(c.n.value.trim() && c.c.value)) return;
+        if (isChanged(c.n)) o.n = c.n.value.trim();
+        if (isChanged(c.p)) o.p = c.p.value.trim();
+        if (c.c) o.c = c.c.value;
+        if (Object.keys(c.b).length) o.b = c.b;
+        if (c.r) o.r = 1;
+        if (c.l) o.l = 1;
+      }
+      if (Object.keys(o).length > 1) m.push(o);
+    });
+    return m.length ? { a: "pr", m } : null;
+  };
+  question = () => cards.some((c) => c.d || c.r) ? "Menejer o'chiriladi yoki almashtiriladi: eski odam botdan darhol uziladi. Davom etaymi?" : "";
+}
+
+function pul({ hub: h }) {
+  add(page, "h1", { textContent: "💵 Menejerlar bilan pul hisobi" });
+  h.m.forEach(([id, name, co, , , , got, paid, way]) => {
+    const box = add(page, "details", { open: true }), left = got - paid;
+    add(box, "summary", { textContent: name + " (" + co + "): " + (left > 0 ? "qarz " + som(left) : left < 0 ? "oldindan " + som(-left) : "hisob yopiq") });
+    add(box, "p", { className: "sum", textContent: "Olingan tovar: " + som(got) + "\nBerilgan pul: " + som(paid) + (way ? "\nYo'lda: " + som(way) : "") });
+    row(box, "💵 Pul berish va tarixi (botda) ›", () => send({ a: "go", c: "pul", v: id }));
+  });
+  if (!h.m.length) note("Hali menejer yo'q");
+}
+
+function shofyorlar({ hub: h }) {
+  add(page, "h1", { textContent: "🚚 Shofyorlar" });
+  const box = add(page, "div", { className: "flat" }), k = {};
+  h.k.forEach(([id, name, phone, on]) => {
+    const l = add(box, "label", { className: "check" }), i = add(l, "input", { type: "checkbox", checked: !!on });
+    add(l, "span", { textContent: name + (phone ? " · " + phone : "") });
+    i.onchange = () => { if (i.checked === !!on) delete k[id]; else k[id] = +i.checked; refresh(); };
+  });
+  note("Belgi olib tashlansa, shofyor reys ola olmaydi. Yangi shofyor o'zi qo'shiladi: shofyorlar guruhidagi havola orqali.");
+  collect = () => Object.keys(k).length ? { a: "pr", k } : null;
+}
+
+function kurs({ hub: h }) {
+  add(page, "h1", { textContent: "💱 Bugungi kurs" });
+  const i = field(add(page, "div", { className: "flat" }), "1 dollar necha so'm" + (h.ud ? " (oxirgisi: " + h.ud.slice(0, 10) + ")" : ""), h.u || "", { inputMode: "numeric" });
+  collect = () => i.value.trim() ? { a: "go", c: "kurs", v: i.value.trim() } : null;
+}
+
+function adminlar({ hub: h }) {
+  add(page, "h1", { textContent: "🔑 Adminlar" });
+  const box = add(page, "div", { className: "flat" }), gone = new Set();
+  add(box, "p", { textContent: "👑 Siz (asosiy admin)" });
+  h.ad.forEach(([id, phone]) => {
+    const l = add(box, "label", { className: "check" }), i = add(l, "input", { type: "checkbox", checked: true });
+    add(l, "span", { textContent: phone });
+    i.onchange = () => { if (i.checked) gone.delete(id); else gone.add(id); refresh(); };
+  });
+  const n = field(box, "Yangi admin telefon raqami", "", { inputMode: "tel", placeholder: "90 123 45 67" });
+  note("Admin hamma narx, tannarx va mijozlarni ko'radi. Yangi admin 24 soat ichida botda /admin yozib, raqamini tugma bilan yuboradi.");
+  collect = () => {
+    const o = { a: "pr" };
+    if (n.value.trim()) o.ad = n.value.trim();
+    if (gone.size) o.ax = [...gone];
+    return o.ad || o.ax ? o : null;
+  };
+  question = () => gone.size ? "Admin olib tashlanadimi?" : "Bu odamga to'liq admin huquqi berilsinmi?";
+}
+
+// Har sahifa: [chizuvchi, ma'lumoti]. Parametrlar ichidagilar #hub-... bilan ochiladi: telefonning "orqaga"si ham ishlaydi
+const HUB = { "": hub, m: menejerlar, pul, k: shofyorlar, u: kurs, ad: adminlar, sk: (s) => skladlar(s.sk), ta: (s) => tariflar(s.ta), x: xarakteristika };
 const pages = { z: buyurtmalar, sk: skladlar, ta: tariflar, x: xarakteristika };
-if (d && pages[d.p]) {
+async function render() {
+  const m = /^#hub(?:-(\w+))?/.exec(location.hash);
+  const d = m ? JSON.parse(sessionStorage.getItem("azstore_set") || "null") : await readHash(), draw = m ? HUB[m[1] || ""] : d && pages[d.p];
+  page.textContent = ""; collect = () => null; question = () => ""; label = () => "Saqlash";
+  if (!d || !draw) { $("save").hidden = true; return add(page, "p", { className: "hint center", textContent: "Bu sahifa botdagi tugma orqali ochiladi." }); }
   if (tg) { tg.ready(); tg.expand(); }
-  $("save").hidden = false;
-  Promise.resolve(pages[d.p](d)).catch(() => add(page, "p", { className: "hint", textContent: "Katalog yuklanmadi. Qayta oching." }));
+  $("save").hidden = draw === hub || draw === pul;
+  if (m && tg && tg.BackButton) tg.BackButton.show();
+  window.scrollTo(0, 0);
+  Promise.resolve(draw(d)).catch(() => add(page, "p", { className: "hint", textContent: "Katalog yuklanmadi. Qayta oching." }));
   refresh();
-} else add(page, "p", { className: "hint center", textContent: "Bu sahifa botdagi tugma orqali ochiladi." });
+}
+if (tg && tg.BackButton) tg.BackButton.onClick(() => collect() ? ask("Saqlanmagan o'zgarish bor. Chiqaymi?", () => history.back()) : history.back());
+window.addEventListener("hashchange", render);
+render();
