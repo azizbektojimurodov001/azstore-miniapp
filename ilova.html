@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self' https:; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<title>AZSTORE ilovasi</title>
+<meta name="theme-color" content="#03246b">
+<link rel="icon" href="icon.png?v=2">
+<link rel="stylesheet" href="ilova.css?v=1">
+</head>
+<body>
+<main id="login" hidden>
+  <img src="logo.webp" alt="AZSTORE" width="240">
+  <h1 data-t="hello">AZSTORE ilovasiga kirish</h1>
+  <ol><li data-t="s1">"Kod olish" ni bosing, Telegram'da bot ochiladi</li><li data-t="s2">Pastdagi "START" ni bosing, bot kod yuboradi</li><li data-t="s3">Kodni shu yerga yozing</li></ol>
+  <button id="get" class="blue" data-t="get">Kod olish</button>
+  <form id="f"><label for="code" data-t="code">Kirish kodi</label>
+    <input id="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" required>
+    <button class="green" data-t="enter">Kirish</button></form>
+  <p id="err" role="alert"></p>
+</main>
+<section id="app" hidden>
+  <iframe id="shop" title="AZSTORE" allow="geolocation; clipboard-write"></iframe>
+  <div id="chat" hidden>
+    <div id="log" role="log" aria-live="polite"></div>
+    <div id="keys"></div>
+    <form id="say"><label class="clip"><span aria-hidden="true">📎</span><span class="sr" data-t="file">Fayl yuborish</span><input id="file" type="file"></label>
+      <input id="text" maxlength="4000" autocomplete="off" aria-label="Xabar"><button class="blue" aria-label="Yuborish">➤</button></form>
+  </div>
+  <nav><button id="t-shop" data-t="shop">🛍 Do'kon</button><button id="t-chat"><span data-t="msgs">💬 Xabarlar</span> <b id="new" hidden></b></button></nav>
+</section>
+<div id="toast" role="status" hidden></div>
+<script src="ilova.js?v=1"></script>
+</body>
+</html>
