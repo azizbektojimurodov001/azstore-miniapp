@@ -255,7 +255,7 @@ function hub({ hub: h, sk, ta }) {
   row(box, "✏️ Tovar xarakteristikasi", to("hub-x"));
   note("Botda ochiladi (ilova yopiladi):");
   const bot = add(page, "div", { className: "flat" });
-  [["📥 Buyurtmalar", "buyurtma"], ["📅 Tarix", "tarix"], ["🚚 Ochiq reyslar", "reys"], ["📊 Bugungi hisobot", "hisobot"], ["📈 Yillik sarhisob", "yil"]].forEach(([t, c]) => row(bot, t, () => send({ a: "go", c })));
+  [["📅 Tarix", "tarix"], ["🚚 Ochiq reyslar", "reys"], ["📊 Bugungi hisobot", "hisobot"], ["📈 Yillik sarhisob", "yil"]].forEach(([t, c]) => row(bot, t, () => send({ a: "go", c })));
   note("Ma'lumot " + h.t + " holatiga. Har saqlashdan keyin yangilanadi.");
 }
 

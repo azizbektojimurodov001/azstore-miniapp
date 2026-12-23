@@ -727,7 +727,7 @@ function menuLinks() {
   const link = (url) => () => { if (inTelegram && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank"); };
   return [el("div", "label", T`Yana`), row("📦", T`Buyurtmalarim`, openOrders), row("❤️", T`Sevimlilar`, () => goCat("@fav")), row("📤", T`Do'konni do'stlarga yuborish`, shareShop),
     row("📣", T`AZSTORE kanali va aloqa`, link("https://t.me/azstoreuz"))]
-    .concat(own && !forClient ? row("⚙️", "Parametrlar", () => { if (sessionStorage.getItem("azstore_set")) location.href = "admin.html#hub"; else askKey(); }) : []); // faqat admin qurilmasida
+    .concat(own ? row("⚙️", "Parametrlar", () => { if (sessionStorage.getItem("azstore_set")) location.href = "admin.html#hub"; else askKey(); }) : []); // faqat admin qurilmasida
 }
 function closeMenu() {
   if ($("drawer").hidden) return;
