@@ -217,7 +217,8 @@ function applyFilter() {
   const q = norm($("q").value), brand = $("brand").value, sort = $("sort").value, home = atHome();
   const words = $("q").value.split(/\s+/).filter(Boolean).map(norm);
   $("home").hidden = $("intro").hidden = !home; $("foot").hidden = !home || !!(tg && tg.initData); // Telegram ichida kerak emas
-  $("filters").hidden = home;
+  $("filters").hidden = home; $("brand-dd").open = false;
+  fill($("brand-now"), brandLine(brand));
   $("logo").hidden = !home; $("title").classList.toggle("sr", home); // bosh sahifada nom o'rnida logotip
   $("title").textContent = home ? "AZSTORE" : cat === null ? T`Qidiruv` : catName();
   const sales = oneEach(DATA.items.filter((it) => inCat(it) && (!brand || it.brand === brand) && onSale(it))).length;
@@ -720,11 +721,25 @@ function brandOptions() {
   return found;
 }
 function pickBrand(val) { layers.pop(); $("brands").hidden = true; document.body.style.overflow = ""; $("brand").value = val; applyFilter(); save(); }
+/** Brend logosi; rasmi yo'q brendda nomi yoziladi. */
+function brandLogo(val) {
+  const logo = el("div", "logo", val ? null : "🛍");
+  if (val) { const im = el("img"); im.src = "brands/" + val.toLowerCase() + ".webp"; im.alt = ""; im.onerror = () => { logo.textContent = T(val); }; logo.append(im); }
+  return logo;
+}
+const brandLine = (val) => [brandLogo(val), el("span", null, val ? T(val) : T`Barcha brendlar`)];
+$("brand-dd").ontoggle = () => {
+  if ($("brand-dd").open) fill($("brand-rows"), [...$("brand").options].map((o) => {
+    const b = el("button"); b.append(...brandLine(o.value)); b.setAttribute("aria-pressed", String(o.value === $("brand").value));
+    b.onclick = () => { $("brand").value = o.value; applyFilter(); };
+    return b;
+  }));
+};
+document.addEventListener("click", (e) => { if (!$("brand-dd").contains(e.target)) $("brand-dd").open = false; });
 function askBrand(found) {
   const row = (b, label, val) => {
-    const r = el("button", "brand"), logo = el("div", "logo", val ? null : "🛍");
-    if (val) { const im = el("img"); im.src = "brands/" + val.toLowerCase() + ".webp"; im.alt = ""; im.onerror = () => { logo.textContent = T(val); }; logo.append(im); }
-    r.append(logo, el("b", null, label), el("small", "hint", T`${b.n} ta model`));
+    const r = el("button", "brand");
+    r.append(brandLogo(val), el("b", null, label), el("small", "hint", T`${b.n} ta model`));
     r.onclick = () => pickBrand(val);
     return r;
   };
@@ -804,7 +819,6 @@ let qT;
 $("q").onfocus = () => { typing = true; renderDock(); };
 $("q").onblur = () => { typing = false; renderDock(); };
 $("q").addEventListener("input", () => { clearTimeout(qT); qT = setTimeout(() => { applyFilter(); save(); }, 200); });
-$("brand").onchange = applyFilter;
 $("sort").onchange = applyFilter;
 new IntersectionObserver((e) => { if (e[0].isIntersecting && shown < list.length) more(); }, { rootMargin: "600px" }).observe($("more"));
 

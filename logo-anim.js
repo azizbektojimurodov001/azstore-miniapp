@@ -34,20 +34,20 @@ function azLogo(host, width) {
 // LOGO_NY boshi (data/logo/bolak_ny.py yozadi)
 const NY_W = 1008, NY_H = 504, NY_MS = 2560, LOGO_NY = [
   ["pol", 38, 431, 934, 61, 0, 0, 500, "translate3d(0,260px,0)"],
-  ["arcT", 52, 117, 331, 129, 63, 60, 700, "translate3d(-300px,-300px,-700px) rotateZ(-200deg) rotateY(120deg)"],
+  ["arcT", 52, 117, 245, 129, 63, 60, 700, "translate3d(-300px,-300px,-700px) rotateZ(-200deg) rotateY(120deg)"],
   ["arcB", 157, 355, 182, 74, 194, 140, 700, "translate3d(-300px,400px,-700px) rotateZ(-200deg) rotateY(-120deg)"],
-  ["arcR", 277, 169, 67, 43, 270, 240, 600, "translate3d(200px,-300px,-600px) rotateY(180deg)"],
-  ["A", 52, 174, 246, 186, 315, 300, 700, "translate3d(-120px,-560px,500px) rotateX(120deg) rotateZ(-30deg)"],
-  ["Z", 244, 254, 344, 106, 503, 640, 600, "translate3d(200px,-520px,500px) rotateY(200deg)"],
-  ["S", 399, 260, 107, 100, 611, 740, 600, "translate3d(260px,520px,500px) rotateX(-200deg)"],
-  ["T", 510, 261, 107, 99, 713, 840, 600, "translate3d(120px,-560px,560px) rotateY(-200deg)"],
-  ["O", 619, 258, 108, 102, 814, 940, 600, "translate3d(300px,520px,500px) rotateX(200deg)"],
-  ["R", 727, 251, 111, 109, 918, 1040, 600, "translate3d(380px,-460px,560px) rotateY(200deg)"],
-  ["E", 836, 252, 113, 108, 1029, 1140, 600, "translate3d(620px,120px,500px) rotateY(-220deg)"],
-  ["arrow", 198, 124, 180, 93, 1139, 1300, 460, "translate3d(-700px,420px,300px) rotateZ(-40deg)"],
-  ["bar1", 218, 204, 454, 64, 1234, 1400, 520, "translate3d(1200px,0,200px) rotateY(-70deg)"],
-  ["bar2", 333, 347, 585, 62, 1300, 1520, 520, "translate3d(-1300px,0,200px) rotateY(70deg)"],
-  ["hat", 83, 19, 178, 155, 1364, 1960, 560, "translate3d(-60px,-620px,200px) rotateZ(-50deg)"],
+  ["arcR", 270, 162, 79, 54, 270, 240, 600, "translate3d(200px,-300px,-600px) rotateY(180deg)"],
+  ["A", 52, 174, 246, 186, 326, 300, 700, "translate3d(-120px,-560px,500px) rotateX(120deg) rotateZ(-30deg)"],
+  ["Z", 246, 256, 340, 104, 514, 640, 600, "translate3d(200px,-520px,500px) rotateY(200deg)"],
+  ["S", 399, 260, 107, 100, 620, 740, 600, "translate3d(260px,520px,500px) rotateX(-200deg)"],
+  ["T", 510, 261, 107, 99, 722, 840, 600, "translate3d(120px,-560px,560px) rotateY(-200deg)"],
+  ["O", 619, 258, 108, 102, 823, 940, 600, "translate3d(300px,520px,500px) rotateX(200deg)"],
+  ["R", 727, 251, 111, 109, 927, 1040, 600, "translate3d(380px,-460px,560px) rotateY(200deg)"],
+  ["E", 836, 252, 113, 108, 1038, 1140, 600, "translate3d(620px,120px,500px) rotateY(-220deg)"],
+  ["arrow", 197, 124, 186, 95, 1148, 1300, 460, "translate3d(-700px,420px,300px) rotateZ(-40deg)"],
+  ["bar1", 218, 204, 454, 64, 1245, 1400, 520, "translate3d(1200px,0,200px) rotateY(-70deg)"],
+  ["bar2", 333, 347, 585, 62, 1311, 1520, 520, "translate3d(-1300px,0,200px) rotateY(70deg)"],
+  ["hat", 83, 19, 178, 155, 1375, 1960, 560, "translate3d(-60px,-620px,200px) rotateZ(-50deg)"],
 ];
 // LOGO_NY oxiri
 /** Yangi yil varianti: 3D qorli bo'laklar uch o'lchamda uchib keladi, oxirida shapka tushadi va logotip bir marta sekin buriladi. */
@@ -58,7 +58,7 @@ function azLogoNy(host, width) {
   host.style.width = width + "px"; host.style.height = NY_H * k + "px"; host.replaceChildren(wrap);
   LOGO_NY.forEach(([, x, y, w, h, sy, delay, duration, from], i) => {
     const p = document.createElement("div");
-    p.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:url(logo-ny-parts.webp) 0 ${-sy}px no-repeat`;
+    p.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:url(logo-ny-parts.webp?v=2) 0 ${-sy}px no-repeat`;
     box.append(p); const z = ` translateZ(${i * 0.5}px)`; // qatlamlar tartibi 3D da ham saqlansin
     p.animate([{ transform: from + z, opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: "translate3d(0,0,0) rotateX(0)" + z, opacity: 1 }], { delay, duration, easing: "cubic-bezier(.2,1.2,.4,1)", fill: "both" });
   });
@@ -80,7 +80,7 @@ function azLogoNy(host, width) {
       s.animate([{ transform: "translate(0,-4vh)" }, { transform: `translate(${r() * 60 - 30}px,104vh)` }], { duration: 3500 + r() * 4500, delay: -r() * 8000, iterations: Infinity });
     }
   }
-  const im = new Image(); im.onerror = close; im.src = ny ? "logo-ny-parts.webp" : "logo-parts.webp";
+  const im = new Image(); im.onerror = close; im.src = ny ? "logo-ny-parts.webp?v=2" : "logo-parts.webp";
   const late = setTimeout(close, 2500); // internet sekin bo'lsa kutib o'tirmaydi
   im.onload = () => {
     if (!el.isConnected || el.classList.contains("off")) return; clearTimeout(late);

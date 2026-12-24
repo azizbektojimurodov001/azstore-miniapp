@@ -11,11 +11,11 @@
 <meta name="theme-color" content="#04369a">
 <link rel="icon" href="icon.png?v=2">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div></div></div>
-<script src="logo-anim.js?v=2"></script>
+<script src="logo-anim.js?v=3"></script>
 <header id="top">
   <div class="bar">
     <button id="menu-btn" class="sq" aria-label="Bo'limlar menyusi" aria-controls="drawer">☰</button>
@@ -31,7 +31,8 @@
   <div id="swap" class="swap" hidden><b id="swap-t"></b><button id="swap-b">🏷 Boshqa brend</button></div>
   <div id="chips" class="chips" aria-label="Bo'limlar qatori"></div>
   <div id="filters" class="row" hidden>
-    <select id="brand" aria-label="Brend"><option value="">Barcha brendlar</option></select>
+    <details id="brand-dd" class="dd"><summary id="brand-now" aria-label="Brend"></summary><div id="brand-rows" class="dd-list"></div></details>
+    <select id="brand" hidden aria-label="Brend"><option value="">Barcha brendlar</option></select>
     <select id="sort" aria-label="Saralash">
       <option value="up">Arzondan qimmatga</option>
       <option value="down">Qimmatdan arzonga</option>
@@ -183,7 +184,7 @@
 </section>
 <div id="toast" class="toast" hidden></div>
 <script src="ru.js?v=8"></script>
-<script src="app.js?v=37"></script>
+<script src="app.js?v=38"></script>
 <script src="ny.js?v=4"></script>
 </body>
 </html>
