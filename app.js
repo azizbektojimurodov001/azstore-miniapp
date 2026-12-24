@@ -147,16 +147,25 @@ loadOwn();
   history.replaceState(null, "", location.pathname + location.search + location.hash.replace(/([#&])s=[\w-]+&?/, "$1"));
   const bytes = Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
   const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))).text();
-  localStorage.setItem("azstore_own", JSON.stringify(JSON.parse(text).rule));
-  sessionStorage.setItem("azstore_set", text);
+  const got = JSON.parse(text);
+  localStorage.setItem("azstore_own", JSON.stringify(got.rule));
+  if (got.hub) sessionStorage.setItem("azstore_set", text); // /admin havolasida faqat qoida bor
   loadOwn(); ownButtons();
 })().catch(() => {});
+/** Foyda ro'yxati (bot/db.py _own_margins) shu brendlar tovarlarining kodi tartibida keladi. */
+function ownMargin(it) {
+  if (!own.m || !own.m.b) return null;
+  if (!own.map) {
+    const v = own.m.v, codes = DATA.items.filter((i) => own.m.b.includes(i.brand)).map((i) => i.code).sort();
+    own.map = new Map(v.length === codes.length ? codes.map((c, n) => [c, v[n]]) : []);
+  }
+  const v = own.map.get(it.code);
+  return v && v !== " " ? v.charCodeAt(0) - 48 : null;
+}
 /** Mijoz narxidan tan narx: ustama bosqichi topiladi, keyin bonus ayriladi. */
 function ownCost(it) {
   if (it.price == null) return null;
-  const known = it.kind === "estimate" && own.m && own.m[it.brand]; // praysdagi sotuv narxi: foyda dollarda
-  const m = known ? known[it.code] ?? known[it.category] ?? known["*"] : null;
-  if (m != null) return { net: (it.old || it.price) - m, sure: true };
+  const m = it.kind === "estimate" ? ownMargin(it) : null; // praysdagi sotuv narxi - tan narx, bo'lsa
   const brand = it.brand.toLowerCase(), co = own.b[brand] || it.brand, tiers = own.t[it.brand] || own.t[co] || own.t["7Tech"], cents = (n) => Math.round(n * 100) / 100, off = (n) => Math.abs(n - Math.round(n));
   let lo = 0; const found = [];
   for (const [upto, pct] of tiers) {
@@ -167,7 +176,9 @@ function ownCost(it) {
   if (!found.length) return null;
   // shortcut: bosqich chegarasida ikki javob chiqishi mumkin, butun songa yaqini olinadi; ikkalasi kasr bo'lsa "≈" qo'yiladi
   found.sort((a, b) => off(a) - off(b));
-  return { net: (found[0] - (it.old ? it.old - it.was : 0)) * (1 - (own.n[brand] ?? own.n[co] ?? 0) / 100), sure: found.length === 1 || off(found[0]) < 0.02 };
+  const sure = found.length === 1 || (off(found[0]) < 0.02 && off(found[1]) >= 0.02);
+  if (m != null) return { net: found[0] - m, sure };
+  return { net: (found[0] - (it.old ? it.old - it.was : 0)) * (1 - (own.n[brand] ?? own.n[co] ?? 0) / 100), sure };
 }
 function ownLine(it) {
   const c = own && ownOn && ownCost(it);
