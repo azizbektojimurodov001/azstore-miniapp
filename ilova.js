@@ -150,6 +150,11 @@ async function listen() {
 
 // ---------- kirish ----------
 $("get").onclick = () => external(`https://t.me/${BOT}?start=ilova`);
+// Telegram'dan butun xabar nusxalansa ham kod o'zi topiladi va darhol kiradi (belgilar bot/app_api.py dagi ABC bilan bir xil)
+$("code").oninput = (e) => {
+  const m = /(?:^|[^A-Za-z0-9])([A-HJKMNP-Z2-9]{8})(?![A-Za-z0-9])/.exec(e.target.value);
+  if (m && !$("f").querySelector("button").disabled) { e.target.value = m[1]; $("f").requestSubmit(); }
+};
 $("f").onsubmit = async (e) => {
   e.preventDefault(); $("err").textContent = "";
   const b = e.submitter || $("f").querySelector("button"); b.disabled = true;
