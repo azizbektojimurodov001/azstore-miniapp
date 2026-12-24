@@ -166,7 +166,7 @@ function ownMargin(it) {
 function ownCost(it) {
   if (it.price == null) return null;
   const m = it.kind === "estimate" ? ownMargin(it) : null; // praysdagi sotuv narxi - tan narx, bo'lsa
-  const brand = it.brand.toLowerCase(), co = own.b[brand] || it.brand, tiers = own.t[it.brand] || own.t[co] || own.t["7Tech"], cents = (n) => Math.round(n * 100) / 100, off = (n) => Math.abs(n - Math.round(n));
+  const brand = it.brand.toLowerCase(), co = own.b[brand] || it.brand, tiers = (m == null && own.t[co + " mayda"]) || own.t[it.brand] || own.t[co] || own.t["7Tech"], cents = (n) => Math.round(n * 100) / 100, off = (n) => Math.abs(n - Math.round(n));
   let lo = 0; const found = [];
   for (const [upto, pct] of tiers) {
     const c = cents((it.old || it.price) / (1 + pct / 100)); // chegirmada ustama eski narxdan hisoblangan
