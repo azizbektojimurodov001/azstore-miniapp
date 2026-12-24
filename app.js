@@ -35,7 +35,7 @@ let fav = saved("azstore_fav"), seen = saved("azstore_seen"); // faqat shu quril
 
 // Bot tugmasi havolaning # qismida beradi: p tovar, q qidiruv matni, c bo'lim va b brend (slug), o mijozning o'z buyurtmalari
 const param = (k) => { const m = new RegExp("[#&]" + k + "=([^&]*)").exec(location.hash); return m ? m[1] : ""; };
-const START = { pid: param("p"), q: param("q"), cat: param("c"), brand: param("b"), swap: /^(\d+)\.(\w+)$/.exec(param("s")) };
+const START = { pid: param("p"), q: param("q"), cat: param("c"), brand: param("b"), type: param("t"), swap: /^(\d+)\.(\w+)$/.exec(param("s")) };
 let swapFor = null; // {id: buyurtma, it: yo'q tovar}: katalog faqat shu tovar o'rniga bittasini tanlash uchun ochilgan
 const unpack = (s) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
 try { if (param("o")) localStorage.setItem("azstore_orders", JSON.stringify(unpack(param("o")))); } catch (e) { /* buzuq havola: eski ro'yxat qoladi */ }
@@ -209,7 +209,8 @@ const LISTS = {
   "@seen": [T`Ko'rilganlar`, (it) => seen.includes(it.code), T`Hali tovar ochmadingiz`],
 };
 const inCat = (it) => !cat || (LISTS[cat] ? LISTS[cat][1](it) : it.category === cat);
-const catName = () => !cat ? T`Hamma modellar` : LISTS[cat] ? LISTS[cat][0] : bare(T(cat));
+const catName = () => !cat ? T`Hamma modellar` : LISTS[cat] ? LISTS[cat][0] : bare(T(cat)) + (sub ? ": " + T(sub) : "");
+let sub = ""; // bo'lim ichidagi tur (kameralar, registratorlar, domofonlar); DATA.subs dagi tovarlarda bor
 const find = (it) => norm(it.code + "|" + it.name + "|" + (it.uz || "")); // ruscha saytda o'zbekcha nomi bilan ham topiladi
 let saleOnly = false; // bo'lim ichidagi "Chegirma" tugmasi
 const atHome = () => cat === null && !norm($("q").value);
@@ -221,11 +222,11 @@ function applyFilter() {
   fill($("brand-now"), brandLine(brand));
   $("logo").hidden = !home; $("title").classList.toggle("sr", home); // bosh sahifada nom o'rnida logotip
   $("title").textContent = home ? "AZSTORE" : cat === null ? T`Qidiruv` : catName();
-  const sales = oneEach(DATA.items.filter((it) => inCat(it) && (!brand || it.brand === brand) && onSale(it))).length;
+  const sales = oneEach(DATA.items.filter((it) => inCat(it) && (!sub || it.sub === sub) && (!brand || it.brand === brand) && onSale(it))).length;
   $("list-send").hidden = !q && (cat === "@fav" || cat === "@seen"); // shaxsiy ro'yxat: do'stda u bo'sh chiqadi
   $("sale").hidden = cat === "@sale"; $("sale").setAttribute("aria-pressed", String(saleOnly)); $("sale-n").textContent = sales || "";
   list = home ? [] : oneEach(DATA.items.filter((it) =>
-    (!saleOnly || onSale(it)) && inCat(it) && (!brand || it.brand === brand) &&
+    (!saleOnly || onSale(it)) && inCat(it) && (!sub || it.sub === sub) && (!brand || it.brand === brand) &&
     (!q || norm(it.code).includes(q) || find(it).includes(q) || words.every((w) => find(it).includes(w)))));
   list.sort((a, b) => (a.price == null) - (b.price == null) || a.price - b.price); // oltin qoida: arzondan qimmatga, narxsizlar oxirida
   if (sort === "down") list.sort((a, b) => (b.price == null ? -1 : b.price) - (a.price == null ? -1 : a.price));
@@ -331,13 +332,13 @@ const shareShop = () => share(SITE, T`AZSTORE: maishiy texnika do'koni. Katalog,
 /** Ochiq turgan ro'yxat (bo'lim, brend, chegirmalar yoki qidiruv). Havola: #c=<bo'lim>&b=<brend> yoki #q=<matn>. Eski bot havolalari (c_, q_, p_) ham ishlayveradi: bot/handlers/start.py. */
 function shareList() {
   const q = $("q").value.trim(), b = layers.includes("brands") ? "" : $("brand").value;
-  const arg = q ? "#q=" + encodeURIComponent(q).replace(/['()!*]/g, (x) => "%" + x.charCodeAt(0).toString(16)) : "#c=" + slug(cat || "all") + (b ? "&b=" + slug(b) : "");
+  const arg = q ? "#q=" + encodeURIComponent(q).replace(/['()!*]/g, (x) => "%" + x.charCodeAt(0).toString(16)) : "#c=" + slug(cat || "all") + (b ? "&b=" + slug(b) : "") + (sub ? "&t=" + slug(sub) : "");
   share(SITE + arg, "AZSTORE: " + (q ? "«" + q + "»" : catName() + (b ? " · " + T(b) : "")) + " · " + T`${list.length} ta model`);
 }
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, ""); // bot/db.py dagi slug bilan bir xil
 $("c-share").onclick = $("c-send").onclick = shareItem;
 $("shop-send").onclick = shareShop;
-$("list-send").onclick = $("b-send").onclick = shareList;
+$("list-send").onclick = $("b-send").onclick = $("t-send").onclick = shareList;
 function cardPrice() {
   $("c-price").textContent = priceText(current);
   const sub = subText(current); if (sub) $("c-price").append(el("div", "som", sub));
@@ -646,12 +647,13 @@ function hide() {
   if (!$("drawer").hidden) return closeMenu();
   if (!layers.length) {
     if (cat !== null && norm($("q").value)) { $("q").value = ""; applyFilter(); return save(); }
-    return hasBrands() ? goCat(cat) : goHome(); // ro'yxat -> brendlar -> bo'limlar
+    return subs().length ? askSub() : hasBrands() ? goCat(cat) : goHome(); // ro'yxat -> turlar -> brendlar -> bo'limlar
   }
   const id = layers.pop();
   $(id).hidden = true;
   if (id === "photo") { clearTimeout(PH.timer); swipes(true); }
   if (id === "brands") { document.body.style.overflow = ""; return goHome(); } // brendlardan bo'limlarga qaytadi
+  if (id === "types") { document.body.style.overflow = ""; return hasBrands() ? goCat(cat) : goHome(); }
   if (!layers.length) document.body.style.overflow = "";
   else if (layers[layers.length - 1] === "cart") renderCart();
   save();
@@ -704,9 +706,9 @@ function goHome() { goCat(null); window.scrollTo(0, homeY); }
 const hasBrands = () => cat !== null && !["@fav", "@seen", "@sale"].includes(cat) && $("brand").options.length > 2;
 function goCat(val) {
   if (atHome()) homeY = window.scrollY;
-  cat = val; saleOnly = false; $("q").value = ""; $("sort").value = "up"; closeMenu(); window.scrollTo(0, 0);
+  cat = val; sub = ""; saleOnly = false; $("q").value = ""; $("sort").value = "up"; closeMenu(); window.scrollTo(0, 0);
   const found = brandOptions(); applyFilter();
-  if (hasBrands()) askBrand(found); else save();
+  if (hasBrands()) askBrand(found); else if (subs().length) askSub(); else save();
 }
 /** Bo'limdagi brendlar (modeli ko'pi tepada); tepadagi ro'yxat ham shular bilan to'ladi. */
 function brandOptions() {
@@ -720,7 +722,28 @@ function brandOptions() {
   fill($("brand"), [{ name: "" }].concat(found).map((b) => { const o = el("option", null, b.name ? T(b.name) : T`Barcha brendlar`); o.value = b.name; return o; }));
   return found;
 }
-function pickBrand(val) { layers.pop(); $("brands").hidden = true; document.body.style.overflow = ""; $("brand").value = val; applyFilter(); save(); }
+function pickBrand(val) { layers.pop(); $("brands").hidden = true; document.body.style.overflow = ""; setBrand(val); }
+function setBrand(val) { $("brand").value = val; sub = ""; applyFilter(); if (subs().length) askSub(); else save(); }
+/** Tanlangan bo'lim va brenddagi turlar, praysdagi tartibda (DATA.sub_order); bittasi bo'lsa so'ralmaydi. */
+function subs() {
+  if (!cat || LISTS[cat]) return [];
+  const m = new Map(), brand = $("brand").value;
+  for (const it of DATA.items) if (it.sub && it.category === cat && (!brand || it.brand === brand)) { const s = m.get(it.sub) || { name: it.sub, n: 0, pic: null }; s.n++; s.pic = s.pic || (it.images || [])[0]; m.set(it.sub, s); }
+  return m.size > 1 ? [...m.values()].sort((a, b) => DATA.sub_order.indexOf(a.name) - DATA.sub_order.indexOf(b.name)) : [];
+}
+function askSub() {
+  const all = subs(), brand = $("brand").value;
+  const row = (s, label, val) => {
+    const r = el("button", "brand"), logo = el("div", "logo"); logo.append(s.pic ? picture(s.pic, "") : "📹");
+    r.append(logo, el("b", null, label), el("small", "hint", T`${s.n} ta model`));
+    r.onclick = () => { layers.pop(); $("types").hidden = true; document.body.style.overflow = ""; sub = val; applyFilter(); save(); };
+    return r;
+  };
+  sub = ""; applyFilter();
+  $("t-cat").textContent = catName() + (brand ? " · " + T(brand) : "");
+  fill($("t-list"), all.map((s) => row(s, T(s.name), s.name)).concat(row({ n: all.reduce((n, s) => n + s.n, 0) }, T`Hammasi`, "")));
+  show("types");
+}
 /** Brend logosi; rasmi yo'q brendda nomi yoziladi. */
 function brandLogo(val) {
   const logo = el("div", "logo", val ? null : "🛍");
@@ -731,7 +754,7 @@ const brandLine = (val) => [brandLogo(val), el("span", null, val ? T(val) : T`Ba
 $("brand-dd").ontoggle = () => {
   if ($("brand-dd").open) fill($("brand-rows"), [...$("brand").options].map((o) => {
     const b = el("button"); b.append(...brandLine(o.value)); b.setAttribute("aria-pressed", String(o.value === $("brand").value));
-    b.onclick = () => { $("brand").value = o.value; applyFilter(); };
+    b.onclick = () => setBrand(o.value);
     return b;
   }));
 };
@@ -842,9 +865,10 @@ Promise.all([getJson("catalog.json"), ru ? getJson("catalog_ru.json").catch(() =
   .then(([d, names]) => {
     try {
       DATA = d; byCode = new Map(d.items.map((it) => [it.code, it]));
+      for (const c in d.subs) byCode.get(c).sub = d.subs[c];
       applyPromos(); groupColors(); russian(names); models = oneEach(d.items).length; setup(); curButtons(); ownButtons(); applyFilter(); save();
       const it = START.pid && d.items.find((x) => x.pid === START.pid);
-      const want = START.cat && { all: "", sale: "@sale", stock: "@stock" }[START.cat], c = want ?? DATA.categories.find((x) => slug(x) === START.cat);
+      const want = START.cat && { all: "", sale: "@sale", stock: "@stock" }[START.cat], c = want ?? DATA.categories.find((x) => slug(x) === START.cat || (START.cat === "domofonlar" && slug(x) === "videokuzatuv")); // domofonlar kuzatuv bo'limi ichiga ko'chgan, eski havola ochilsin
       const gone = START.swap && d.items.find((x) => x.pid === START.swap[2]);
       if (gone) { swapFor = { id: Number(START.swap[1]), it: gone }; $("swap").hidden = false; $("swap-t").textContent = T`${gone.code} o'rniga boshqasini tanlang`; $("swap-b").onclick = () => goCat(gone.category); }
       if (it) openCard(it);
@@ -852,6 +876,8 @@ Promise.all([getJson("catalog.json"), ru ? getJson("catalog_ru.json").catch(() =
         goCat(c);
         const b = START.brand && [...$("brand").options].find((o) => slug(o.value) === START.brand);
         if (b && layers.includes("brands")) pickBrand(b.value);
+        const t = START.type && subs().find((s) => slug(s.name) === START.type);
+        if (t) { if (layers.includes("brands")) pickBrand(""); layers.pop(); $("types").hidden = true; document.body.style.overflow = ""; sub = t.name; applyFilter(); save(); }
       }
       else if (START.q) { try { $("q").value = decodeURIComponent(START.q); } catch (e) { /* buzuq havola */ } applyFilter(); save(); }
     } catch (e) { showError("chizish", e); }

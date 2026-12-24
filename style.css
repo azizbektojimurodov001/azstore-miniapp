@@ -99,7 +99,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 #c-fav[aria-pressed="true"] svg { fill: currentColor; }
 .item .fav { position: absolute; top: 10px; right: 12px; font-size: 20px; line-height: 1; }
 #back { font-size: 26px; line-height: 1; }
-#cart .pad, #brands .pad, #order .pad, #orders .pad { padding-top: 56px; }
+#cart .pad, #brands .pad, #types .pad, #order .pad, #orders .pad { padding-top: 56px; }
 .pad { padding: 12px 14px 90px; }
 .gallery { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; background: #fff; border-radius: 0 0 26px 26px; box-shadow: 0 4px 18px rgba(20,50,120,.1); scrollbar-width: none; }
 .gallery::-webkit-scrollbar { display: none; }
@@ -180,7 +180,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 /* Planshet va kompyuter. Telefonda yuqoridagi ko'rinish o'zgarmaydi */
 @media (min-width: 640px) {
   .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
-  #brands .pad, #cart .pad { max-width: 860px; margin: 0 auto; }
+  #brands .pad, #types .pad, #cart .pad { max-width: 860px; margin: 0 auto; }
 }
 @media (min-width: 900px) {
   #top, main { padding-left: max(20px, calc((100% - 1280px) / 2)); padding-right: max(20px, calc((100% - 1280px) / 2)); }
@@ -215,6 +215,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 #splash.off { opacity: 0; pointer-events: none; }
 
 .brand .hint { margin: 0; }
+.types .brand .logo { height: 104px; }
+.types .brand img { max-height: 96px; }
 .brand b { text-align: center; font-size: 14px; }
 @media (min-width: 640px) { .brands { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; } .brand .logo { height: 68px; } .brand img { max-height: 42px; } }
 
