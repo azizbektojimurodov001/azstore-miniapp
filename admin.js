@@ -39,12 +39,13 @@ function skladlar(d) {
     c.name = field(box, "Nomi", name, { maxLength: 40 });
     if (!id) c.company = field(box, "Kompaniya (" + d.co.join(", ") + ")", "", { maxLength: 30 });
     c.pos = field(box, "Lokatsiya (kenglik, uzunlik)", pos, { placeholder: "41.2995, 69.2401" });
-    (staff || []).forEach(([sid, text]) => {
+    c.staffs = (staff || []).map(([sid, text]) => {
+      const m = /^(.*?)\s*(\+?\d{9,12})$/.exec(text) || ["", text, ""];
+      const s = { sid, n: field(box, "Skladchi ismi", m[1], { maxLength: 40 }), p: field(box, "Skladchi telefoni", m[2], { type: "tel", maxLength: 20 }) };
       const b = add(box, "button", { className: "staff", type: "button" });
-      const t = add(b, "span", { textContent: "👤 " + text });
-      add(b, "span", { textContent: "✕" });
-      b.setAttribute("aria-label", "Skladchini olib tashlash: " + text);
+      const t = add(b, "span", { textContent: "🗑 " + m[1] + " ni olib tashlash" });
       b.onclick = () => { t.classList.toggle("gone", !c.gone.delete(sid) && !!c.gone.add(sid)); refresh(); };
+      return s;
     });
     if (id) {
       c.staff = field(box, "Yangi skladchi: ismi va telefoni", "", { placeholder: "Oybek 90 123 45 67" });
@@ -65,8 +66,13 @@ function skladlar(d) {
         if (isChanged(c.name)) o.n = c.name.value.trim();
         if (isChanged(c.pos)) o.p = c.pos.value.trim();
         if (c.company && c.company.value.trim()) o.c = c.company.value.trim();
-        if (c.staff && c.staff.value.trim()) o.s = c.staff.value.trim();
-        if (c.gone.size) o.x = [...c.gone];
+        // o'zgargan skladchi: eskisi tarixga, yangisi o'rniga
+        const edited = c.staffs.filter((s) => !c.gone.has(s.sid) && (isChanged(s.n) || isChanged(s.p)));
+        const s = edited.map((x) => x.n.value.trim() + " " + x.p.value.trim());
+        if (c.staff && c.staff.value.trim()) s.push(c.staff.value.trim());
+        if (s.length) o.s = s.length > 1 ? s : s[0];
+        const x = [...c.gone, ...edited.map((y) => y.sid)];
+        if (x.length) o.x = x;
       }
       if (Object.keys(o).length > 1) e.push(o);
     });
@@ -261,9 +267,9 @@ function hub({ hub: h, sk, ta }) {
 
 function menejerlar({ hub: h }) {
   add(page, "h1", { textContent: "👥 Menejerlar va brendlar" });
-  const owner = {}, cards = [];
+  const owner = {}, cards = [], all = Object.entries(h.co).flatMap(([co, bs]) => bs.map((b) => [b, co])).sort((a, b) => a[0].localeCompare(b[0]));
   h.m.forEach((m) => m[4].forEach((b) => { owner[b] = m; }));
-  const free = Object.values(h.co).flat().filter((b) => !owner[b]);
+  const free = all.map(([b]) => b).filter((b) => !owner[b]);
   if (free.length) note("Menejeri yo'q brendlar: " + free.join(", "));
   const card = (id, name, co, phone, mine, linked) => {
     const box = add(page, "details"), c = { id, b: {} };
@@ -271,23 +277,14 @@ function menejerlar({ hub: h }) {
     if (id && !linked) add(box, "small", { className: "hint", textContent: "Botga hali ulanmagan: havolani yuboring" });
     c.n = field(box, "Ismi", name, { maxLength: 40 });
     c.p = field(box, "Telefoni", phone, { inputMode: "tel", placeholder: "90 123 45 67" });
-    if (!id) {
-      const s = add(add(box, "label", { textContent: "Kompaniyasi" }), "select");
-      ["", ...Object.keys(h.co)].forEach((x) => add(s, "option", { value: x, textContent: x || "Tanlang" }));
-      s.onchange = () => { c.b = {}; brands(s.value); refresh(); };
-      c.c = s;
-    }
-    const list = add(box, "div");
-    const brands = (company) => {
-      list.textContent = "";
-      (h.co[company] || []).forEach((b) => {
-        const had = mine.includes(b), l = add(list, "label", { className: "check" });
-        const i = add(l, "input", { type: "checkbox", checked: had });
-        add(l, "span", { textContent: b + (!had && owner[b] ? " (hozir: " + owner[b][1] + ")" : "") });
-        i.onchange = () => { if (i.checked === had) delete c.b[b]; else c.b[b] = +i.checked; refresh(); };
-      });
-    };
-    brands(co);
+    add(box, "small", { className: "hint", textContent: "Brendlari (bir nechta belgilash mumkin):" });
+    const list = add(box, "div", { className: "brands" });
+    all.forEach(([b]) => {
+      const had = mine.includes(b), l = add(list, "label", { className: "check" });
+      const i = add(l, "input", { type: "checkbox", checked: had });
+      add(l, "span", { textContent: b + (!had && owner[b] ? " (hozir: " + owner[b][1] + ")" : "") });
+      i.onchange = () => { if (i.checked === had) delete c.b[b]; else c.b[b] = +i.checked; refresh(); };
+    });
     if (id) {
       const flag = (key, text, cls) => {
         const l = add(box, "label", { className: "check" + (cls || "") }), i = add(l, "input", { type: "checkbox" });
@@ -309,10 +306,10 @@ function menejerlar({ hub: h }) {
       if (c.d) o.d = 1;
       else {
         if (c.r && !isChanged(c.n)) return; // o'rniga odam: yangi ism yozilmaguncha saqlanmaydi
-        if (!c.id && !(c.n.value.trim() && c.c.value)) return;
+        if (!c.id && !c.n.value.trim()) return;
         if (isChanged(c.n)) o.n = c.n.value.trim();
         if (isChanged(c.p)) o.p = c.p.value.trim();
-        if (c.c) o.c = c.c.value;
+        if (!c.id) o.c = (all.find(([b]) => c.b[b]) || [])[1]; // eski bot kompaniyani so'raydi, yangisi e'tibor bermaydi
         if (Object.keys(c.b).length) o.b = c.b;
         if (c.r) o.r = 1;
         if (c.l) o.l = 1;

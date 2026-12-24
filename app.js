@@ -724,7 +724,7 @@ function pickBrand(val) { layers.pop(); $("brands").hidden = true; document.body
 /** Brend logosi; rasmi yo'q brendda nomi yoziladi. */
 function brandLogo(val) {
   const logo = el("div", "logo", val ? null : "🛍");
-  if (val) { const im = el("img"); im.src = "brands/" + val.toLowerCase() + ".webp"; im.alt = ""; im.onerror = () => { logo.textContent = T(val); }; logo.append(im); }
+  if (val) { const im = el("img"); im.src = "brands/" + val.toLowerCase().replace(/^aux$/, "aux_") + ".webp"; im.alt = ""; im.onerror = () => { logo.textContent = T(val); }; logo.append(im); }
   return logo;
 }
 const brandLine = (val) => [brandLogo(val), el("span", null, val ? T(val) : T`Barcha brendlar`)];
