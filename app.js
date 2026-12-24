@@ -6,6 +6,7 @@ const tg = window.Telegram && window.Telegram.WebApp;
 // Pastki tugmadan ochilganda initData bo'sh keladi, shuning uchun platform ham qaraladi (brauzerda "unknown")
 const inTelegram = !!(tg && (tg.initData || (tg.platform && tg.platform !== "unknown")));
 const BOT = "https://t.me/azstore_uz_bot";
+const SITE = "https://azizbektojimurodov001.github.io/azstore-miniapp/"; // yuborilgan havola: bot START so'raydi, sayt o'sha oynani darhol ochadi
 const PAGE = 40, REQUEST_MAX = 10, MAX_LINES = 50;
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -324,14 +325,13 @@ function share(link, text) {
   else if (navigator.share) navigator.share({ text, url: link }).catch(() => { /* mijoz oynani yopdi */ });
   else window.open(url, "_blank");
 }
-const shareItem = () => share(BOT + "?start=p_" + current.pid, current.name + " (" + current.code + ")" + (current.price == null ? "" : "\n" + priceText(current) + (current.kind === "estimate" ? " · " + T`taxminiy narx` : "")));
-const shareShop = () => share(BOT, T`AZSTORE: maishiy texnika do'koni. Katalog, narxlar va buyurtma Telegramda.`);
-/** Ochiq turgan ro'yxat (bo'lim, brend, chegirmalar yoki qidiruv). Bot havolasi: c_<bo'lim>_<brend>, q_<base64 matn>; Telegram chegarasi 64 belgi. */
+const shareItem = () => share(SITE + "#p=" + current.pid, current.name + " (" + current.code + ")" + (current.price == null ? "" : "\n" + priceText(current) + (current.kind === "estimate" ? " · " + T`taxminiy narx` : "")));
+const shareShop = () => share(SITE, T`AZSTORE: maishiy texnika do'koni. Katalog, narxlar va buyurtma Telegramda.`);
+/** Ochiq turgan ro'yxat (bo'lim, brend, chegirmalar yoki qidiruv). Havola: #c=<bo'lim>&b=<brend> yoki #q=<matn>. Eski bot havolalari (c_, q_, p_) ham ishlayveradi: bot/handlers/start.py. */
 function shareList() {
   const q = $("q").value.trim(), b = layers.includes("brands") ? "" : $("brand").value;
-  const q64 = btoa(String.fromCharCode(...new TextEncoder().encode(q))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  const arg = !q ? "?start=c_" + slug(cat || "all") + (b ? "_" + slug(b) : "") : q64.length <= 62 ? "?start=q_" + q64 : "";
-  share(BOT + arg, "AZSTORE: " + (q ? "«" + q + "»" : catName() + (b ? " · " + T(b) : "")) + " · " + T`${list.length} ta model`);
+  const arg = q ? "#q=" + encodeURIComponent(q).replace(/['()!*]/g, (x) => "%" + x.charCodeAt(0).toString(16)) : "#c=" + slug(cat || "all") + (b ? "&b=" + slug(b) : "");
+  share(SITE + arg, "AZSTORE: " + (q ? "«" + q + "»" : catName() + (b ? " · " + T(b) : "")) + " · " + T`${list.length} ta model`);
 }
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, ""); // bot/db.py dagi slug bilan bir xil
 $("c-share").onclick = $("c-send").onclick = shareItem;
