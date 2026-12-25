@@ -728,7 +728,8 @@ function setBrand(val) { $("brand").value = val; sub = ""; applyFilter(); if (su
 function subs() {
   if (!cat || LISTS[cat]) return [];
   const m = new Map(), brand = $("brand").value;
-  for (const it of DATA.items) if (it.sub && it.category === cat && (!brand || it.brand === brand)) { const s = m.get(it.sub) || { name: it.sub, n: 0, pic: null }; s.n++; s.pic = s.pic || (it.images || [])[0]; m.set(it.sub, s); }
+  for (const it of DATA.items) if (it.sub && it.category === cat && (!brand || it.brand === brand)) { const s = m.get(it.sub) || { name: it.sub, n: 0, pics: [] }; s.n++; s.pics.push((it.images || [])[0]); m.set(it.sub, s); }
+  for (const s of m.values()) s.pic = s.pics[s.n >> 1]; // o'rtadagi model: ro'yxat boshida ko'pincha kronshteyn turadi
   return m.size > 1 ? [...m.values()].sort((a, b) => DATA.sub_order.indexOf(a.name) - DATA.sub_order.indexOf(b.name)) : [];
 }
 function askSub() {
