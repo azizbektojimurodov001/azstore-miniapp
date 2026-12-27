@@ -58,7 +58,7 @@ function azLogoNy(host, width) {
   host.style.width = width + "px"; host.style.height = NY_H * k + "px"; host.replaceChildren(wrap);
   LOGO_NY.forEach(([, x, y, w, h, sy, delay, duration, from], i) => {
     const p = document.createElement("div");
-    p.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:url(logo-ny-parts.webp?v=2) 0 ${-sy}px no-repeat`;
+    p.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:url(logo-ny-parts.webp?v=3) 0 ${-sy}px no-repeat`;
     box.append(p); const z = ` translateZ(${i * 0.5}px)`; // qatlamlar tartibi 3D da ham saqlansin
     p.animate([{ transform: from + z, opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: "translate3d(0,0,0) rotateX(0)" + z, opacity: 1 }], { delay, duration, easing: "cubic-bezier(.2,1.2,.4,1)", fill: "both" });
   });
@@ -80,7 +80,7 @@ function azLogoNy(host, width) {
       s.animate([{ transform: "translate(0,-4vh)" }, { transform: `translate(${r() * 60 - 30}px,104vh)` }], { duration: 3500 + r() * 4500, delay: -r() * 8000, iterations: Infinity });
     }
   }
-  const im = new Image(); im.onerror = close; im.src = ny ? "logo-ny-parts.webp?v=2" : "logo-parts.webp";
+  const im = new Image(); im.onerror = close; im.src = ny ? "logo-ny-parts.webp?v=3" : "logo-parts.webp";
   const late = setTimeout(close, 2500); // internet sekin bo'lsa kutib o'tirmaydi
   im.onload = () => {
     if (!el.isConnected || el.classList.contains("off")) return; clearTimeout(late);
