@@ -611,7 +611,8 @@ if (forClient) { // faqat admin ko'radi, shuning uchun o'zbekcha
   $("swap").hidden = false; $("swap-b").hidden = true; $("swap-t").textContent = "👤 Mijoz nomidan buyurtma";
   $("f-title").textContent = "👤 Mijoz nomidan buyurtma"; $("f-user").hidden = false;
   form.elements.n.previousSibling.textContent = "Mijozning ismi"; form.elements.p.previousSibling.textContent = "Mijozning telefon raqami";
-  $("f-geo").nextElementSibling.textContent = "Faqat hozir mijozning uyida bo'lsangiz bosing. Lokatsiyani keyin botda ham qo'shsa bo'ladi.";
+  $("f-geo").hidden = true; // admin o'z turgan joyini mijozniki qilib yubormasin
+  $("f-geo").nextElementSibling.textContent = "Lokatsiya keyin botda biriktiriladi: mijoz tashlagan lokatsiyani botga pereslat qiling.";
 }
 
 // ---------- buyurtmalarim ----------
